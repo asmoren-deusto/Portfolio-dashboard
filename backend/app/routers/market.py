@@ -1200,7 +1200,49 @@ PORTFOLIO_ETF_PROXIES = {
 
 _sim_portfolio_cache: dict[str, dict] = {}
 _etf_intraday_cache: dict[str, dict] = {}
+_comdirect_intraday_cache: dict[str, dict] = {}
 SIM_PORTFOLIO_CACHE_TTL = 45  # 45 seconds for responsive live feel
+
+
+def _fetch_comdirect_intraday_quote(isin: str) -> Optional[dict]:
+    """Fetch live German secondary-market (e.g. gettex) quote & daily % change from comdirect.de for market estimation."""
+    now = time.time()
+    cached = _comdirect_intraday_cache.get(isin)
+    if cached and (now - cached["ts"] < SIM_PORTFOLIO_CACHE_TTL):
+        return cached["data"]
+    try:
+        import re
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
+        }
+        resp = _httpx.get(f"https://www.comdirect.de/inf/fonds/{isin}", headers=headers, timeout=4.0, follow_redirects=True)
+        if resp.status_code != 200:
+            return None
+        m_kurs = re.search(
+            r'Börse:\s*([^,]+),\s*Kurs:\s*([\d.,]+)\s*EUR,\s*Stand:\s*vom\s*(\d{2})\.(\d{2})\.(\d{4})',
+            resp.text,
+        )
+        m_diff = re.search(r'Diff\.\s*Vortag.*?([+-]?[\d.,]+)\s*(?:&#160;|&nbsp;|\s)*%', resp.text, re.DOTALL)
+        if not m_kurs or not m_diff:
+            return None
+        boerse, raw_price, _, _, _ = m_kurs.groups()
+        price = round(float(raw_price.replace(".", "").replace(",", ".")), 4)
+        chg_pct = round(float(m_diff.group(1).replace(".", "").replace(",", ".")), 2)
+        if price <= 0:
+            return None
+        prev_close = round(price / (1.0 + chg_pct / 100.0), 4) if (1.0 + chg_pct / 100.0) > 0 else price
+        data = {
+            "price": price,
+            "prev_close": prev_close,
+            "change": round(price - prev_close, 4),
+            "change_pct": chg_pct,
+            "venue": boerse.strip(),
+        }
+        _comdirect_intraday_cache[isin] = {"data": data, "ts": now}
+        return data
+    except Exception:
+        return None
 
 
 def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset_meta: dict) -> dict:
@@ -1383,18 +1425,32 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
             h["official_gain_amount"] = 0.0
             h["is_fixed"] = True
         else:
-            q = quotes.get(h["etf_ticker"], {})
-            chg_pct = q.get("change_pct", 0.0) or 0.0
-            off_pct = q.get("official_close_pct", chg_pct)
-            h["etf_price"] = q.get("price")
-            h["etf_change_pct"] = chg_pct
-            h["etf_change"] = q.get("change")
-            h["official_close_pct"] = off_pct
-            h["official_close_price"] = q.get("official_close_price")
-            h["is_indicative"] = q.get("is_indicative", False)
-            h["proxy_used"] = q.get("proxy_used")
-            h["simulated_gain_amount"] = round(h["fund_value"] * (chg_pct / 100.0), 2)
-            h["official_gain_amount"] = round(h["fund_value"] * (off_pct / 100.0), 2)
+            cd_q = _fetch_comdirect_intraday_quote(h["isin"]) if h["isin"] == "LU0302296495" else None
+            if cd_q:
+                chg_pct = cd_q["change_pct"]
+                off_pct = cd_q["change_pct"]
+                h["etf_price"] = cd_q["price"]
+                h["etf_change_pct"] = chg_pct
+                h["etf_change"] = cd_q["change"]
+                h["official_close_pct"] = off_pct
+                h["official_close_price"] = cd_q["prev_close"]
+                h["is_indicative"] = True
+                h["proxy_used"] = cd_q["venue"]
+                h["simulated_gain_amount"] = round(h["fund_value"] * (chg_pct / 100.0), 2)
+                h["official_gain_amount"] = h["simulated_gain_amount"]
+            else:
+                q = quotes.get(h["etf_ticker"], {})
+                chg_pct = q.get("change_pct", 0.0) or 0.0
+                off_pct = q.get("official_close_pct", chg_pct)
+                h["etf_price"] = q.get("price")
+                h["etf_change_pct"] = chg_pct
+                h["etf_change"] = q.get("change")
+                h["official_close_pct"] = off_pct
+                h["official_close_price"] = q.get("official_close_price")
+                h["is_indicative"] = q.get("is_indicative", False)
+                h["proxy_used"] = q.get("proxy_used")
+                h["simulated_gain_amount"] = round(h["fund_value"] * (chg_pct / 100.0), 2)
+                h["official_gain_amount"] = round(h["fund_value"] * (off_pct / 100.0), 2)
 
     # Currency (EUR / USD) impact analysis
     USD_EXPOSURE_WEIGHTS = {
@@ -1430,20 +1486,14 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
     fx_contribution_pct = round(usd_strength_pct * portfolio_usd_exposure, 2)
 
     # Official close summary (last closed session)
-    official_close_pct = round(
-        sum(etf_weights.get(t, 0.0) * (quotes.get(t, {}).get("official_close_pct", 0.0) or 0.0) for t in etf_tickers_list),
-        2
-    )
-    official_close_amount = round(total_val * (official_close_pct / 100.0), 2)
+    official_close_amount = round(sum(h.get("official_gain_amount", 0.0) for h in holdings), 2)
+    official_close_pct = round((official_close_amount / total_val) * 100.0, 2) if total_val > 0 else 0.0
     official_close_eur_pct = official_close_pct  # At previous close FX baseline is 0%
     official_close_eur_amount = official_close_amount
 
     # Aggregated simulated daily % & € in local currency (USD) vs adjusted in EUR (live pre-market / active futures)
-    simulated_daily_pct = round(
-        sum(etf_weights.get(t, 0.0) * (quotes.get(t, {}).get("change_pct", 0.0) or 0.0) for t in etf_tickers_list),
-        2
-    )
-    simulated_daily_amount = round(total_val * (simulated_daily_pct / 100.0), 2)
+    simulated_daily_amount = round(sum(h.get("simulated_gain_amount", 0.0) for h in holdings), 2)
+    simulated_daily_pct = round((simulated_daily_amount / total_val) * 100.0, 2) if total_val > 0 else 0.0
 
     simulated_eur_pct = round(simulated_daily_pct + fx_contribution_pct, 2)
     simulated_eur_amount = round(total_val * (simulated_eur_pct / 100.0), 2)

@@ -43,14 +43,15 @@ interface PlaybookStorageState {
   shot2SourceIsin: 'LU0840158819' | 'ES0140794001'
 }
 
-const STORAGE_KEY = 'portfolio_dry_powder_playbook_v3'
+const STORAGE_KEY = 'portfolio_dry_powder_playbook_v4'
+const LEGACY_STORAGE_KEY = 'portfolio_dry_powder_playbook_v3'
 
 const DEFAULT_STATE: PlaybookStorageState = {
   shots: {
     shot_10: {
-      executedAt: '25 nov 2026',
-      executedAmount: 3000,
-      pendingSettlement: true,
+      executedAt: '30 nov 2026',
+      executedAmount: 2999.57,
+      pendingSettlement: false,
     },
   },
   shot2SourceIsin: 'LU0840158819',
@@ -59,13 +60,28 @@ const DEFAULT_STATE: PlaybookStorageState = {
 function loadPlaybookState(): PlaybookStorageState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return DEFAULT_STATE
-    const parsed = JSON.parse(raw)
-    return {
-      shots: parsed?.shots && typeof parsed.shots === 'object' ? parsed.shots : {},
-      shot2SourceIsin:
-        parsed?.shot2SourceIsin === 'ES0140794001' ? 'ES0140794001' : 'LU0840158819',
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      return {
+        shots: parsed?.shots && typeof parsed.shots === 'object' ? parsed.shots : {},
+        shot2SourceIsin:
+          parsed?.shot2SourceIsin === 'ES0140794001' ? 'ES0140794001' : 'LU0840158819',
+      }
     }
+    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY)
+    if (legacyRaw) {
+      const parsed = JSON.parse(legacyRaw)
+      const legacyShots = parsed?.shots && typeof parsed.shots === 'object' ? { ...parsed.shots } : {}
+      if (!legacyShots.shot_10 || legacyShots.shot_10.pendingSettlement) {
+        legacyShots.shot_10 = { ...DEFAULT_STATE.shots.shot_10 }
+      }
+      return {
+        shots: legacyShots,
+        shot2SourceIsin:
+          parsed?.shot2SourceIsin === 'ES0140794001' ? 'ES0140794001' : 'LU0840158819',
+      }
+    }
+    return DEFAULT_STATE
   } catch {
     return DEFAULT_STATE
   }

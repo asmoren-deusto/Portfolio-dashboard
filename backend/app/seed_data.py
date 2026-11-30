@@ -2160,6 +2160,12 @@ PRICES = json.loads(r'''[
     "date": "2026-11-23",
     "price": 81.192,
     "currency": "EUR"
+  },
+  {
+    "isin": "IE0032126645",
+    "date": "2026-11-27",
+    "price": 81.5766,
+    "currency": "EUR"
   }
 ]''')
 
@@ -4700,12 +4706,12 @@ TRANSACTIONS = json.loads(r'''[
     "user_id": "asier",
     "isin": "IE0032126645",
     "type": "buy",
-    "shares": 37.374,
-    "price": 80.2696,
-    "amount": 3000.0,
+    "shares": 36.77,
+    "price": 81.5766,
+    "amount": 2999.57,
     "fees": 0.0,
-    "date": "2026-11-25",
+    "date": "2026-11-30",
     "broker": "myinvestor",
-    "notes": "Suscripción PENDIENTE de liquidar (Disparo 1 Pólvora Seca: 3.000,00 € desde Cuenta TR + 2,51 €; participaciones y VL provisionales a ajustar al confirmarse liquidación)"
+    "notes": "Suscripción Vanguard U.S. 500 Stock Index EUR (Disparo 1 Pólvora Seca, ref 162332457/739, fecha valor 01/12/2026)"
   }
 ]''')
