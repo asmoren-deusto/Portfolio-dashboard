@@ -2163,7 +2163,7 @@ PRICES = json.loads(r'''[
   },
   {
     "isin": "IE0032126645",
-    "date": "2026-11-30",
+    "date": "2026-11-27",
     "price": 81.5766,
     "currency": "EUR"
   }
