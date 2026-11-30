@@ -167,6 +167,23 @@ def _seed_asier_data():
             except Exception:
                 pass
 
+            # Purge spurious 2026-11-30 mutual fund entries inserted by earlier seed or unfiltered comdirect gettex quotes
+            SPURIOUS_FUND_ISINS_20261130 = (
+                "IE0032126645",  # Vanguard U.S. 500 Index
+                "LU0302296495",  # DNB Fund Technology
+                "IE00BYX5NH74",  # Fidelity MSCI Japan Index
+                "LU0261952682",  # Fidelity Euro 50 Index
+                "IE000QAZP7L2",  # iShares Emerging Markets Index
+                "IE00BKSBD942",  # Polar Capital Healthcare Opps
+                "LU1372006947",  # Cobas Selection Fund
+                "ES0146309002",  # Horos Value Internacional
+                "ES0140794001",  # Gamma Global FI
+            )
+            db.query(PriceCache).filter(
+                PriceCache.isin.in_(SPURIOUS_FUND_ISINS_20261130),
+                PriceCache.date == "2026-11-30",
+            ).delete(synchronize_session=False)
+
             for p_data in PRICES:
                 entry = db.query(PriceCache).filter(
                     PriceCache.isin == p_data["isin"],

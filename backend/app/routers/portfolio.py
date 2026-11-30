@@ -366,9 +366,9 @@ async def get_positions(user_id: str = Depends(get_current_user_id), broker: str
         fallback_date = p_prev_date or get_expected_nav_date()
         pos_irr = calculate_position_xirr(pos.get("transactions", []), current_value, as_of_date=price_date or fallback_date)
 
-        from app.services.price_service import _price_cache as _svc_pc
+        from app.services.price_service import _price_cache as _svc_pc, is_live_traded_asset
         quote_time = _price_cache.get(isin, {}).get("quote_time") or _svc_pc.get(isin, {}).get("quote_time")
-        if not quote_time and eff_ticker and not eff_ticker.startswith("0P000") and not isin.startswith("0192"):
+        if not quote_time and is_live_traded_asset(isin, eff_ticker):
             quote_time = datetime.now().strftime("%H:%M")
 
         return {
@@ -498,14 +498,9 @@ async def check_portfolio_navs(user_id: str = "asier", db: Session = None) -> di
         prev_p = prev.get("price")
         prev_d = prev.get("date")
 
+        from app.services.price_service import is_live_traded_asset
         eff_ticker = KNOWN_TICKERS.get(isin) or ticker
-        is_live_asset = bool(
-            eff_ticker
-            and not eff_ticker.startswith("0P000")
-            and not isin.startswith("0192")
-            and not isin.startswith("ES011261")
-            and isin != "ES0000012411"
-        )
+        is_live_asset = is_live_traded_asset(isin, eff_ticker)
 
         if not is_live_asset and p and p_date and prev_d and p_date < prev_d:
             # Mutual funds: scraped date is strictly older than what we already have in our confirmed price history

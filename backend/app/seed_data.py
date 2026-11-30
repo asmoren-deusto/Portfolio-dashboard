@@ -58,7 +58,7 @@ ASSETS = json.loads(r'''[
   {
     "isin": "IE00BYX5NH74",
     "name": "MSCI Japan Index (Hedged)",
-    "ticker": "FEPB.MU",
+    "ticker": "0P0001CJGR.F",
     "asset_type": "fund",
     "currency": "EUR",
     "category": null,
@@ -67,7 +67,7 @@ ASSETS = json.loads(r'''[
   {
     "isin": "LU0302296495",
     "name": "DNB Fund Technology",
-    "ticker": "CFPM.F",
+    "ticker": "0P00009PQ4.F",
     "asset_type": "fund",
     "currency": "EUR",
     "category": null,
@@ -212,7 +212,7 @@ ASSETS = json.loads(r'''[
   {
     "isin": "LU0840158819",
     "name": "Storm Fund II - Storm Bond Fund RC EUR",
-    "ticker": "LU0840158819",
+    "ticker": "0P0000YW76.F",
     "asset_type": "fund",
     "currency": "EUR",
     "morningstar_id": "F00000PKY4",
@@ -222,7 +222,7 @@ ASSETS = json.loads(r'''[
   {
     "isin": "LU1372006947",
     "name": "Cobas Lux SICAV - Cobas Selection Fund P EUR Acc",
-    "ticker": "LU1372006947",
+    "ticker": "0P0001AZ4D.F",
     "asset_type": "fund",
     "currency": "EUR",
     "morningstar_id": "0P0001AZ4D",
@@ -2163,8 +2163,134 @@ PRICES = json.loads(r'''[
   },
   {
     "isin": "IE0032126645",
+    "date": "2026-11-26",
+    "price": 80.0408,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE0032126645",
     "date": "2026-11-27",
     "price": 81.5766,
+    "currency": "EUR"
+  },
+  {
+    "isin": "LU0302296495",
+    "date": "2026-11-25",
+    "price": 1939.0984,
+    "currency": "EUR"
+  },
+  {
+    "isin": "LU0302296495",
+    "date": "2026-11-27",
+    "price": 1996.2002,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE00BYX5NH74",
+    "date": "2026-11-26",
+    "price": 13.3464,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE00BYX5NH74",
+    "date": "2026-11-27",
+    "price": 13.5942,
+    "currency": "EUR"
+  },
+  {
+    "isin": "LU0261952682",
+    "date": "2026-11-26",
+    "price": 28.04,
+    "currency": "EUR"
+  },
+  {
+    "isin": "LU0261952682",
+    "date": "2026-11-27",
+    "price": 28.38,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE000QAZP7L2",
+    "date": "2026-11-26",
+    "price": 12.399,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE000QAZP7L2",
+    "date": "2026-11-27",
+    "price": 12.7,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE00BKSBD942",
+    "date": "2026-11-25",
+    "price": 83.348502,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE00BKSBD942",
+    "date": "2026-11-27",
+    "price": 84.490193,
+    "currency": "EUR"
+  },
+  {
+    "isin": "LU1372006947",
+    "date": "2026-11-26",
+    "price": 37812.37,
+    "currency": "EUR"
+  },
+  {
+    "isin": "LU1372006947",
+    "date": "2026-11-27",
+    "price": 38102.29,
+    "currency": "EUR"
+  },
+  {
+    "isin": "ES0146309002",
+    "date": "2026-11-26",
+    "price": 214.4997,
+    "currency": "EUR"
+  },
+  {
+    "isin": "ES0146309002",
+    "date": "2026-11-27",
+    "price": 217.95,
+    "currency": "EUR"
+  },
+  {
+    "isin": "ES0140794001",
+    "date": "2026-11-26",
+    "price": 14.0984,
+    "currency": "EUR"
+  },
+  {
+    "isin": "ES0140794001",
+    "date": "2026-11-27",
+    "price": 14.108659,
+    "currency": "EUR"
+  },
+  {
+    "isin": "LU0840158819",
+    "date": "2026-11-26",
+    "price": 158.8,
+    "currency": "EUR"
+  },
+  {
+    "isin": "LU0840158819",
+    "date": "2026-11-27",
+    "price": 158.78,
+    "currency": "EUR"
+  },
+  {
+    "isin": "0192#0011",
+    "date": "2026-11-26",
+    "price": 22.70484,
+    "currency": "EUR"
+  },
+  {
+    "isin": "0192#0011",
+    "date": "2026-11-27",
+    "price": 22.75894,
     "currency": "EUR"
   }
 ]''')

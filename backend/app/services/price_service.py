@@ -164,10 +164,28 @@ KNOWN_TICKERS: dict[str, str] = {
     "IE00B4ND3602": "PPFB.DE",  # iShares Physical Gold ETC (Lang & Schwarz / Xetra)
     "IE0032126645": "0P00000SUJ.F",  # Vanguard U.S. 500 Index EUR Acc
     "FR0000989626": "0P00000LRT.F",  # Groupama Trésorerie IC
+    "LU0840158819": "0P0000YW76.F",  # Storm Fund II - Storm Bond Fund RC EUR
     "US67066G1040": "NVD.DE",  # NVIDIA Corp (Lang & Schwarz / Xetra EUR)
     "IE00B5BMR087": "SXR8.DE",  # iShares Core S&P 500 UCITS ETF (Acc) (Lang & Schwarz / Xetra EUR)
 }
 
+LIVE_TRADED_ISINS: set[str] = {
+    "IE00B4ND3602",  # iShares Physical Gold ETC
+    "US67066G1040",  # NVIDIA Corp
+    "IE00B5BMR087",  # iShares Core S&P 500 UCITS ETF
+}
+
+
+def is_live_traded_asset(isin: str, ticker: Optional[str] = None) -> bool:
+    """Return True ONLY for exchange-traded stocks, ETFs, and ETCs (never mutual funds or EPSVs)."""
+    if not isin or isin.startswith("0192") or isin.startswith("ES011261") or isin in ("ES0000012411", TR_CASH_ISIN):
+        return False
+    if isin in LIVE_TRADED_ISINS:
+        return True
+    eff_ticker = KNOWN_TICKERS.get(isin) or ticker
+    if not eff_ticker or eff_ticker.startswith("0P000") or eff_ticker == isin:
+        return False
+    return eff_ticker.endswith((".DE", ".L", ".AS", ".PA", ".MC"))
 # Mutual funds whose official NAV is quoted in USD (must be converted to EUR using EURUSD=X)
 USD_DENOMINATED_ISINS: set[str] = {
     "IE00BKSBD942",  # Polar Capital Healthcare Opportunities Fund R USD Acc
@@ -472,13 +490,7 @@ async def get_price_with_date(
 
     ticker = KNOWN_TICKERS.get(isin) or ticker
 
-    is_live_traded = bool(
-        ticker
-        and not ticker.startswith("0P000")
-        and not isin.startswith("0192")
-        and not isin.startswith("ES011261")
-        and isin not in ("ES0000012411", TR_CASH_ISIN)
-    )
+    is_live_traded = is_live_traded_asset(isin, ticker)
 
     if not force:
         if is_live_traded:
@@ -530,13 +542,7 @@ async def _scrape_price_with_date_impl(
     force: bool = False,
 ) -> tuple[Optional[float], Optional[str]]:
     ticker = KNOWN_TICKERS.get(isin) or ticker
-    is_live_traded = bool(
-        ticker
-        and not ticker.startswith("0P000")
-        and not isin.startswith("0192")
-        and not isin.startswith("ES011261")
-        and isin not in ("ES0000012411", TR_CASH_ISIN)
-    )
+    is_live_traded = is_live_traded_asset(isin, ticker)
     if is_live_traded:
         live_p, live_d, live_time = None, None, None
         live_chg_pct, live_chg_abs, live_prev_close = None, None, None
@@ -692,9 +698,30 @@ async def _scrape_price_with_date_impl(
             best_date, _, best_price, best_source = candidates[0]
 
             # If the database already has a confirmed newer NAV than the scraped date, do not downgrade
+            # UNLESS the DB entry is dated later than all official sources and we have >= 2 official sources
+            # agreeing on an earlier latest date (which means the DB entry was a spurious/intraday quote).
             if ref_price and db_latest_date and db_latest_date > best_date:
-                price, price_date = ref_price, db_latest_date
-                logger.info(f"Kept existing newer DB NAV {price} ({price_date}) for {isin} over older scraped {best_date}")
+                agreeing_sources = sum(1 for c in candidates if c[0] == best_date and c[1] >= 4)
+                if agreeing_sources >= 2:
+                    try:
+                        if SessionLocal and PriceCache:
+                            s_del = SessionLocal()
+                            try:
+                                s_del.query(PriceCache).filter(
+                                    PriceCache.isin == isin,
+                                    PriceCache.date > best_date,
+                                ).delete(synchronize_session=False)
+                                s_del.commit()
+                            finally:
+                                s_del.close()
+                    except Exception as e:
+                        logger.debug(f"Could not purge spurious future/same-day DB NAV for {isin}: {e}")
+                    price, price_date = best_price, best_date
+                    win_source = f"live_{best_source}"
+                    logger.info(f"Purged stale/spurious DB date {db_latest_date} for {isin}; restored consensus NAV {price} ({best_date}) from {best_source}")
+                else:
+                    price, price_date = ref_price, db_latest_date
+                    logger.info(f"Kept existing newer DB NAV {price} ({price_date}) for {isin} over older scraped {best_date}")
             else:
                 price, price_date = best_price, best_date
                 logger.info(f"Selected {isin} NAV {price} ({best_date}) from source: {best_source}")
@@ -2085,7 +2112,7 @@ async def _fetch_full_price_history_impl(isin: str, ticker: str | None = None) -
                                 converted.append({"date": d, "price": round(pt["price"] / rate, 4)})
                         if converted:
                             res = converted
-                is_live_traded = bool(ticker and not ticker.startswith("0P000") and not isin.startswith("0192"))
+                is_live_traded = is_live_traded_asset(isin, ticker)
                 res = _merge_db_recent_prices_into_history(isin, res, is_live_traded=is_live_traded)
                 _history_cache[max_key] = (datetime.now(), res)
                 return res
