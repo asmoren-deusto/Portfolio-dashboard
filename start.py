@@ -125,8 +125,13 @@ if __name__ == "__main__":
         # 1. Iniciar Uvicorn backend primero
         backend_cmd = [
             python, "-m", "uvicorn", "app.main:app",
-            "--reload", "--reload-dir", "app", "--reload-include", "*.py",
-            "--host", "0.0.0.0", "--port", "8000"
+            "--reload",
+            "--reload-dir", "app",
+            "--reload-include", "*.py",
+            "--reload-exclude", "__pycache__",
+            "--timeout-graceful-shutdown", "2",
+            "--host", "0.0.0.0",
+            "--port", "8000"
         ]
         backend_proc = subprocess.Popen(
             backend_cmd,
