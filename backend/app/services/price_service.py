@@ -1571,8 +1571,8 @@ async def _fetch_horos_history(isin: str) -> list[dict]:
 
 async def _fetch_comdirect_nav(isin: str) -> tuple[Optional[float], Optional[str]]:
     """
-    Fetch latest fund NAV or live German exchange quote (gettex/Quotrix/etc.) in EUR from comdirect.de.
-    Useful when KAG NAV publication lags behind live secondary-market pricing.
+    Fetch official KAG (Fondsgesellschaft) fund NAV in EUR from comdirect.de.
+    Ignores intraday secondary-market exchange quotes (e.g. gettex/Quotrix).
     """
     if not (len(isin) == 12 and isin.isalnum()):
         return None, None
@@ -1592,7 +1592,9 @@ async def _fetch_comdirect_nav(isin: str) -> tuple[Optional[float], Optional[str
         )
         if not m:
             return None, None
-        _, raw_price, dd, mm, yyyy = m.groups()
+        boerse, raw_price, dd, mm, yyyy = m.groups()
+        if boerse.strip().lower() != "fondsgesellschaft":
+            return None, None
         price = float(raw_price.replace(".", "").replace(",", "."))
         if price > 0:
             return round(price, 6), f"{yyyy}-{mm}-{dd}"
