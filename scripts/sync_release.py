@@ -98,38 +98,42 @@ def export_chat_transcript():
     timestamp_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     file_timestamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
 
-    md_lines = [
-        f"# Historial de Chat - Sesión Antigravity",
-        f"- **Fecha de exportación:** {timestamp_str}",
-        f"- **ID de Conversación:** `{conv_id}`",
-        f"- **Total de interacciones registradas:** {len(turns)}",
-        "",
-        "> [!NOTE]",
-        "> Este archivo fue exportado automáticamente para preservar el contexto entre diferentes PCs.",
-        "> En un nuevo ordenador o chat, puedes referenciar este archivo con `@.chats/latest_chat.md`",
-        "",
-        "---",
-        ""
-    ]
+    def _build_md(turn_slice, note_extra=""):
+        lines = [
+            f"# Historial de Chat - Sesión Antigravity",
+            f"- **Fecha de exportación:** {timestamp_str}",
+            f"- **ID de Conversación:** `{conv_id}`",
+            f"- **Total de interacciones registradas:** {len(turns)}" + note_extra,
+            "",
+            "> [!NOTE]",
+            "> Este archivo fue exportado automáticamente para preservar el contexto entre diferentes PCs.",
+            "> En un nuevo ordenador o chat, puedes referenciar este archivo con `@.chats/latest_chat.md`",
+            "",
+            "---",
+            ""
+        ]
+        for role, dt, text in turn_slice:
+            badge = "👤 Usuario" if role == "Usuario" else "🤖 Asistente"
+            time_display = dt[:19].replace("T", " ") if dt else ""
+            header = f"### {badge}" + (f" ({time_display})" if time_display else "")
+            lines.append(header)
+            lines.append("")
+            lines.append(text)
+            lines.append("")
+            lines.append("---")
+            lines.append("")
+        return "\n".join(lines)
 
-    for role, dt, text in turns:
-        badge = "👤 Usuario" if role == "Usuario" else "🤖 Asistente"
-        time_display = dt[:19].replace("T", " ") if dt else ""
-        header = f"### {badge}" + (f" ({time_display})" if time_display else "")
-        md_lines.append(header)
-        md_lines.append("")
-        md_lines.append(text)
-        md_lines.append("")
-        md_lines.append("---")
-        md_lines.append("")
-
-    markdown_content = "\n".join(md_lines)
+    latest_turns = turns[-10:] if len(turns) > 10 else turns
+    latest_note = f" (mostrando las últimas {len(latest_turns)} en `latest_chat.md`)" if len(turns) > 10 else ""
+    latest_content = _build_md(latest_turns, latest_note)
+    archive_content = _build_md(turns)
 
     latest_file = CHATS_DIR / "latest_chat.md"
     archive_file = ARCHIVE_DIR / f"chat_{file_timestamp}.md"
 
-    latest_file.write_text(markdown_content, encoding="utf-8")
-    archive_file.write_text(markdown_content, encoding="utf-8")
+    latest_file.write_text(latest_content, encoding="utf-8")
+    archive_file.write_text(archive_content, encoding="utf-8")
 
     print(f"[+] Chat exportado exitosamente:")
     print(f"    - Reciente: {latest_file.relative_to(ROOT_DIR)}")
