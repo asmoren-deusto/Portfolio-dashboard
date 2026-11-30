@@ -663,7 +663,7 @@ async def _scrape_price_with_date_impl(
         today_str = datetime.now().strftime("%Y-%m-%d")
         is_usd_fund = isin in USD_DENOMINATED_ISINS
         # Portals that already report fund NAVs converted into EUR (do NOT divide by EUR/USD again)
-        EUR_ALREADY_SOURCES = {"onvista", "quefondos", "finect", "ariva"}
+        EUR_ALREADY_SOURCES = {"onvista", "quefondos", "finect", "ariva", "comdirect"}
 
         # Candidates with (date, decimal_precision_priority, price, source)
         # Date is strictly priority #1: freshest/most recent liquidation date always wins immediately!
@@ -1190,6 +1190,7 @@ FINECT_SLUGS: dict[str, str] = {
     "LU1623762843": "LU1623762843-Carmignac_portfolio_credit_a_eur_acc",
     "LU2145461757": "LU2145461757-Robeco_smart_energy_d_eur",
     "IE00BM95B621": "IE00BM95B621-Polar_capital_funds_plc_polar_capital_global_technology_fund_r_eur_acc",
+    "IE00BKSBD942": "IE00BKSBD942-Polar_capital_healthcare_opportunities_r_usd",
     "LU0996182563": "LU0996182563-Amundi_index_msci_world_ae_c",
     "IE0032126645": "IE0032126645-Vanguard_us_500_stock_index_eur_acc",
     "FR0000989626": "FR0000989626-Groupama_tresorerie_ic",
@@ -1568,11 +1569,43 @@ async def _fetch_horos_history(isin: str) -> list[dict]:
     return []
 
 
+async def _fetch_comdirect_nav(isin: str) -> tuple[Optional[float], Optional[str]]:
+    """
+    Fetch latest fund NAV or live German exchange quote (gettex/Quotrix/etc.) in EUR from comdirect.de.
+    Useful when KAG NAV publication lags behind live secondary-market pricing.
+    """
+    if not (len(isin) == 12 and isin.isalnum()):
+        return None, None
+    try:
+        client = _get_async_client()
+        url = f"https://www.comdirect.de/inf/fonds/{isin}"
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
+        }
+        resp = await client.get(url, headers=headers, timeout=10.0)
+        if resp.status_code != 200:
+            return None, None
+        m = re.search(
+            r'Börse:\s*([^,]+),\s*Kurs:\s*([\d.,]+)\s*EUR,\s*Stand:\s*vom\s*(\d{2})\.(\d{2})\.(\d{4})',
+            resp.text,
+        )
+        if not m:
+            return None, None
+        _, raw_price, dd, mm, yyyy = m.groups()
+        price = float(raw_price.replace(".", "").replace(",", "."))
+        if price > 0:
+            return round(price, 6), f"{yyyy}-{mm}-{dd}"
+    except Exception as e:
+        logger.debug(f"comdirect NAV fetch error for {isin}: {e}")
+    return None, None
+
+
 # Tie-break priority between sources reporting the SAME date (the date itself always wins first).
 NAV_SOURCE_PRIORITY: dict[str, float] = {
     "myinvestor": 8, "singular": 7.5, "horos": 7.5, "azvalor": 7, "cobas": 7, "blackrock": 7,
     "onvista": 6.5, "quefondos": 6, "finect": 6, "morningstar": 5.5,
-    "ft": 5, "yahoo": 4, "investing": 3, "ariva": 1,
+    "ft": 5, "yahoo": 4, "investing": 3, "comdirect": 2.5, "ariva": 1,
 }
 
 
@@ -1586,6 +1619,7 @@ def _build_nav_fetch_tasks(isin: str, ticker: str | None) -> tuple[list[str], li
         ("finect", _fetch_finect_price(isin)),
         ("onvista", _fetch_onvista_nav(isin)),
         ("morningstar", _fetch_morningstar_nav(isin)),
+        ("comdirect", _fetch_comdirect_nav(isin)),
         ("ariva", _fetch_ariva_price(isin)),
     ]
     if isin in SINGULAR_FUND_INDICES:
