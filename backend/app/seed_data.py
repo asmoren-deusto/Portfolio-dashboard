@@ -2174,6 +2174,12 @@ PRICES = json.loads(r'''[
     "currency": "EUR"
   },
   {
+    "isin": "IE0032126645",
+    "date": "2026-12-01",
+    "price": 83.2675,
+    "currency": "EUR"
+  },
+  {
     "isin": "LU0302296495",
     "date": "2026-11-25",
     "price": 1939.0984,
@@ -4839,5 +4845,29 @@ TRANSACTIONS = json.loads(r'''[
     "date": "2026-11-30",
     "broker": "myinvestor",
     "notes": "Suscripción Vanguard U.S. 500 Stock Index EUR (Disparo 1 Pólvora Seca, ref 162332457/739, fecha valor 01/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "ES0140794001",
+    "type": "sell",
+    "shares": 276.693344,
+    "price": 14.10865163,
+    "amount": 3903.77,
+    "fees": 0.0,
+    "date": "2026-11-30",
+    "broker": "myinvestor",
+    "notes": "Reembolso por Traspaso Interno (a Vanguard US 500 Stock, fecha valor 27/11/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "IE0032126645",
+    "type": "buy",
+    "shares": 46.88,
+    "price": 83.2675,
+    "amount": 3903.77,
+    "fees": 0.0,
+    "date": "2026-12-02",
+    "broker": "myinvestor",
+    "notes": "Suscripción por Traspaso Interno (desde Gamma Global FI, coste fiscal originario 3.571,40 € de valor 3.903,77 €, fecha valor 01/12/2026)"
   }
 ]''')
