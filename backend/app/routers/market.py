@@ -1182,6 +1182,7 @@ PORTFOLIO_ETF_PROXIES = {
     "LU0261952682": {"ticker": "FEZ",  "name": "SPDR EURO STOXX 50 ETF", "desc": "Euro Stoxx 50 (Europa)"},
     # Salud:
     "LU0171307068": {"ticker": "IXJ",  "name": "iShares Global Healthcare ETF", "desc": "Salud y Biotecnología Global"},
+    "IE00BKSBD942": {"ticker": "IXJ",  "name": "iShares Global Healthcare ETF", "desc": "Salud y Biotecnología Global (Polar)"},
     # Renta Fija / Bonos / Crédito / Liquidez:
     "ES0000012411": {"ticker": "FIJO", "name": "Precio Fijo (Sin réplica)", "desc": "Fijo a Precio de Compra", "is_fixed": True},
     "CASH_TR_EUR":  {"ticker": "FIJO", "name": "Cuenta Remunerada (Sin fluctuación)", "desc": "Liquidez Remunerada EUR (2,50% TIN · Pago mensual)", "is_fixed": True},
@@ -1425,32 +1426,18 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
             h["official_gain_amount"] = 0.0
             h["is_fixed"] = True
         else:
-            cd_q = _fetch_comdirect_intraday_quote(h["isin"]) if h["isin"] == "LU0302296495" else None
-            if cd_q:
-                chg_pct = cd_q["change_pct"]
-                off_pct = cd_q["change_pct"]
-                h["etf_price"] = cd_q["price"]
-                h["etf_change_pct"] = chg_pct
-                h["etf_change"] = cd_q["change"]
-                h["official_close_pct"] = off_pct
-                h["official_close_price"] = cd_q["prev_close"]
-                h["is_indicative"] = True
-                h["proxy_used"] = cd_q["venue"]
-                h["simulated_gain_amount"] = round(h["fund_value"] * (chg_pct / 100.0), 2)
-                h["official_gain_amount"] = h["simulated_gain_amount"]
-            else:
-                q = quotes.get(h["etf_ticker"], {})
-                chg_pct = q.get("change_pct", 0.0) or 0.0
-                off_pct = q.get("official_close_pct", chg_pct)
-                h["etf_price"] = q.get("price")
-                h["etf_change_pct"] = chg_pct
-                h["etf_change"] = q.get("change")
-                h["official_close_pct"] = off_pct
-                h["official_close_price"] = q.get("official_close_price")
-                h["is_indicative"] = q.get("is_indicative", False)
-                h["proxy_used"] = q.get("proxy_used")
-                h["simulated_gain_amount"] = round(h["fund_value"] * (chg_pct / 100.0), 2)
-                h["official_gain_amount"] = round(h["fund_value"] * (off_pct / 100.0), 2)
+            q = quotes.get(h["etf_ticker"], {})
+            chg_pct = q.get("change_pct", 0.0) or 0.0
+            off_pct = q.get("official_close_pct", chg_pct)
+            h["etf_price"] = q.get("price")
+            h["etf_change_pct"] = chg_pct
+            h["etf_change"] = q.get("change")
+            h["official_close_pct"] = off_pct
+            h["official_close_price"] = q.get("official_close_price")
+            h["is_indicative"] = q.get("is_indicative", False)
+            h["proxy_used"] = q.get("proxy_used")
+            h["simulated_gain_amount"] = round(h["fund_value"] * (chg_pct / 100.0), 2)
+            h["official_gain_amount"] = round(h["fund_value"] * (off_pct / 100.0), 2)
 
     # Currency (EUR / USD) impact analysis
     USD_EXPOSURE_WEIGHTS = {
