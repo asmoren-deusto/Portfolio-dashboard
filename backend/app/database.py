@@ -184,6 +184,14 @@ def _seed_asier_data():
                 PriceCache.date == "2026-11-30",
             ).delete(synchronize_session=False)
 
+            # Purge unconverted USD prices previously saved from Finect for USD-denominated funds (IE00BKSBD942)
+            db.query(PriceCache).filter(
+                PriceCache.isin == "IE00BKSBD942",
+                PriceCache.source == "live_finect",
+                PriceCache.date <= "2026-12-08",
+                PriceCache.price > 90.0,
+            ).delete(synchronize_session=False)
+
             for p_data in PRICES:
                 entry = db.query(PriceCache).filter(
                     PriceCache.isin == p_data["isin"],

@@ -190,6 +190,9 @@ def is_live_traded_asset(isin: str, ticker: Optional[str] = None) -> bool:
 USD_DENOMINATED_ISINS: set[str] = {
     "IE00BKSBD942",  # Polar Capital Healthcare Opportunities Fund R USD Acc
 }
+# Portals that explicitly filter/return EUR-converted NAVs (do NOT divide by EUR/USD again).
+# NOTE: finect, ft, investing, yahoo, myinvestor, ariva return the fund's native share-class currency (USD for USD funds).
+EUR_ALREADY_SOURCES: set[str] = {"onvista", "quefondos", "comdirect"}
 _eurusd_cache: dict[str, tuple[datetime, dict[str, float]]] = {}
 
 
@@ -668,8 +671,6 @@ async def _scrape_price_with_date_impl(
         ref_price, db_latest_date = _get_latest_cached_price(isin)
         today_str = datetime.now().strftime("%Y-%m-%d")
         is_usd_fund = isin in USD_DENOMINATED_ISINS
-        # Portals that already report fund NAVs converted into EUR (do NOT divide by EUR/USD again)
-        EUR_ALREADY_SOURCES = {"onvista", "quefondos", "finect", "ariva", "comdirect"}
 
         # Candidates with (date, decimal_precision_priority, price, source)
         # Date is strictly priority #1: freshest/most recent liquidation date always wins immediately!
@@ -1672,9 +1673,16 @@ async def get_nav_source_report(isin: str, ticker: str | None = None) -> dict:
     names, tasks = _build_nav_fetch_tasks(isin, ticker)
     results = await asyncio.gather(*[_with_timeout(t) for t in tasks], return_exceptions=True)
     ref_price, ref_date = _get_latest_cached_price(isin)
+    is_usd_fund = isin in USD_DENOMINATED_ISINS
     rows = []
     for name, res in zip(names, results):
         price, date = res if isinstance(res, tuple) and len(res) == 2 else (None, None)
+        if price and date and is_usd_fund and name not in EUR_ALREADY_SOURCES:
+            fx_rate = await _get_eurusd_rate(date)
+            if fx_rate and fx_rate > 0:
+                price = round(price / fx_rate, 4)
+            else:
+                price = None
         plausible = bool(price) and (not ref_price or abs(price - ref_price) / ref_price <= MAX_NAV_JUMP)
         rows.append({"source": name, "price": price, "date": date, "plausible": plausible,
                      "priority": NAV_SOURCE_PRIORITY.get(name, 2)})
