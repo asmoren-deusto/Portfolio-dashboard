@@ -2326,6 +2326,12 @@ PRICES = json.loads(r'''[
     "date": "2026-12-10",
     "price": 79.9459,
     "currency": "EUR"
+  },
+  {
+    "isin": "0192#0011",
+    "date": "2026-12-07",
+    "price": 23.3049,
+    "currency": "EUR"
   }
 ]''')
 
@@ -4897,6 +4903,18 @@ TRANSACTIONS = json.loads(r'''[
     "date": "2026-12-02",
     "broker": "myinvestor",
     "notes": "Suscripción por Traspaso Interno (desde Gamma Global FI, coste fiscal originario 3.571,40 € de valor 3.903,77 €, fecha valor 01/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "0192#0011",
+    "type": "buy",
+    "shares": 17.878645,
+    "price": 23.3049,
+    "amount": 416.66,
+    "fees": 0.0,
+    "date": "2026-12-07",
+    "broker": "indexa",
+    "notes": "Aportación periódica mensual DCA (416,66 € cada día 7, fecha operación 10/12/2026)"
   },
   {
     "user_id": "asier",
