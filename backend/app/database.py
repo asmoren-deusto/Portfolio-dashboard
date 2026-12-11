@@ -192,6 +192,13 @@ def _seed_asier_data():
                 PriceCache.price > 90.0,
             ).delete(synchronize_session=False)
 
+            # Purge legacy fixed-purchase placeholders for Spanish Bond ES0000012411 (now valued live via LS Exchange Bid + accrued coupon)
+            db.query(PriceCache).filter(
+                PriceCache.isin == "ES0000012411",
+                PriceCache.source == "purchase_fixed",
+                PriceCache.date > "2026-10-26",
+            ).delete(synchronize_session=False)
+
             for p_data in PRICES:
                 entry = db.query(PriceCache).filter(
                     PriceCache.isin == p_data["isin"],

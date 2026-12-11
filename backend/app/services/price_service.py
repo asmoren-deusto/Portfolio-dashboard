@@ -174,12 +174,13 @@ LIVE_TRADED_ISINS: set[str] = {
     "IE00B4ND3602",  # iShares Physical Gold ETC
     "US67066G1040",  # NVIDIA Corp
     "IE00B5BMR087",  # iShares Core S&P 500 UCITS ETF
+    "ES0000012411",  # Bonos Gobierno España 5.75% 30-Jul-2032 (LS Exchange real-time Bid + accrued coupon)
 }
 
 
 def is_live_traded_asset(isin: str, ticker: Optional[str] = None) -> bool:
-    """Return True ONLY for exchange-traded stocks, ETFs, and ETCs (never mutual funds or EPSVs)."""
-    if not isin or isin.startswith("0192") or isin.startswith("ES011261") or isin in ("ES0000012411", TR_CASH_ISIN):
+    """Return True ONLY for exchange-traded stocks, bonds, ETFs, and ETCs (never mutual funds or EPSVs)."""
+    if not isin or isin.startswith("0192") or isin.startswith("ES011261") or isin == TR_CASH_ISIN:
         return False
     if isin in LIVE_TRADED_ISINS:
         return True
@@ -268,6 +269,168 @@ def _map_morningstar_to_indexa_date(ms_date_str: str) -> str:
         return cand.strftime("%Y-%m-%d")
     except Exception:
         return ms_date_str
+
+
+def _compute_spanish_bond_accrued_pct(trade_dt) -> float:
+    """
+    Compute accrued coupon interest (% of nominal) for Spanish Government Bond ES0000012411
+    (5.75% annual coupon payable every July 30, ICMA Actual/Actual convention, T+2 TARGET2 settlement).
+    """
+    from datetime import date as _date
+    from app.services.market_calendar import is_market_business_day
+
+    if isinstance(trade_dt, datetime):
+        d = trade_dt.date()
+    elif isinstance(trade_dt, _date):
+        d = trade_dt
+    else:
+        d = datetime.strptime(str(trade_dt)[:10], "%Y-%m-%d").date()
+
+    # Advance T+2 TARGET2 business days to compute bond settlement date
+    settle = d
+    b_days = 0
+    while b_days < 2:
+        settle += timedelta(days=1)
+        if is_market_business_day(settle):
+            b_days += 1
+
+    coupon_this_year = _date(settle.year, 7, 30)
+    if settle >= coupon_this_year:
+        last_coupon = coupon_this_year
+        next_coupon = _date(settle.year + 1, 7, 30)
+    else:
+        last_coupon = _date(settle.year - 1, 7, 30)
+        next_coupon = coupon_this_year
+
+    days_accrued = (settle - last_coupon).days
+    days_in_period = (next_coupon - last_coupon).days
+    return 5.75 * (days_accrued / float(days_in_period))
+
+
+async def _fetch_spanish_bond_tr_sell_price() -> tuple[Optional[float], Optional[str], Optional[str], Optional[float], Optional[float], Optional[float]]:
+    """
+    Fetch real-time Trade Republic sell price (Dirty Bid = Clean Bid on LS Exchange + T+2 accrued coupon)
+    per 1 EUR nominal for Spanish Government Bond 5.75% 30-Jul-2032 (ES0000012411).
+    Primary venue: LS Exchange (_LSX) / Lang & Schwarz (@_LUSG) via Onvista __NEXT_DATA__ (0 rate limit),
+    with automatic fallback to Onvista REST API and Börse Frankfurt JSON API.
+    """
+    import json as _json
+    import zoneinfo
+
+    madrid_tz = zoneinfo.ZoneInfo("Europe/Madrid")
+    client = _get_async_client()
+    quote_list = []
+
+    # 1. Primary: Onvista web page __NEXT_DATA__ (no API rate limit, real-time _LSX bid/ask)
+    try:
+        r_web = await client.get(
+            "https://www.onvista.de/anleihen/SPANIEN-01-32-30-07-Anleihe-ES0000012411",
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
+            },
+            timeout=6.0,
+        )
+        if r_web.status_code == 200 and "__NEXT_DATA__" in r_web.text:
+            m_nd = re.search(r'<script id="__NEXT_DATA__" type="application/json">([\s\S]*?)</script>', r_web.text)
+            if m_nd:
+                nd = _json.loads(m_nd.group(1))
+                snap = (((nd.get("props") or {}).get("pageProps") or {}).get("data") or {}).get("snapshot") or {}
+                quote_list = (snap.get("quoteList") or {}).get("list") or []
+    except Exception as e:
+        logger.debug(f"Onvista web bond fetch failed for ES0000012411: {e}")
+
+    # 2. Secondary: Onvista REST snapshot endpoint
+    if not quote_list:
+        try:
+            r_api = await client.get(
+                "https://api.onvista.de/api/v1/bonds/3551709/snapshot",
+                headers={"Accept": "application/json"},
+                timeout=5.0,
+            )
+            if r_api.status_code == 200:
+                quote_list = (r_api.json().get("quoteList") or {}).get("list") or []
+        except Exception as e:
+            logger.debug(f"Onvista API bond fetch failed for ES0000012411: {e}")
+
+    # Pick Trade Republic's exact execution venue first (_LSX -> @_LUSG -> _GAT -> _TRO -> _FRA)
+    venue_rank = {"_LSX": 0, "@_LUSG": 1, "_GAT": 2, "_TRO": 3, "_FRA": 4, "_STU": 5}
+    ranked_quotes = []
+    for q in quote_list:
+        code = (q.get("market") or {}).get("codeMarket")
+        bid_val = q.get("bid") or q.get("last")
+        if code in venue_rank and bid_val is not None and float(bid_val) > 50.0:
+            ranked_quotes.append((venue_rank[code], q))
+
+    if ranked_quotes:
+        ranked_quotes.sort(key=lambda x: x[0])
+        best_q = ranked_quotes[0][1]
+        clean_bid = float(best_q.get("bid") or best_q.get("last"))
+        ts_str = best_q.get("datetimeBid") or best_q.get("datetimeLast")
+        local_dt = datetime.now(madrid_tz)
+        if ts_str:
+            try:
+                local_dt = datetime.fromisoformat(str(ts_str).replace("Z", "+00:00")).astimezone(madrid_tz)
+            except Exception:
+                pass
+        price_date = local_dt.strftime("%Y-%m-%d")
+        quote_time = local_dt.strftime("%H:%M")
+
+        accrued_pct = _compute_spanish_bond_accrued_pct(local_dt.date())
+        dirty_price = round((clean_bid + accrued_pct) / 100.0, 6)
+
+        prev_clean = best_q.get("previousLast")
+        prev_dirty = None
+        chg_abs = None
+        chg_pct = None
+        if prev_clean is not None and float(prev_clean) > 50.0:
+            prev_b_str = get_previous_business_date()
+            prev_accrued = _compute_spanish_bond_accrued_pct(prev_b_str) if prev_b_str else accrued_pct
+            prev_dirty = round((float(prev_clean) + prev_accrued) / 100.0, 6)
+            chg_abs = round(dirty_price - prev_dirty, 6)
+            chg_pct = round((chg_abs / prev_dirty) * 100.0, 2) if prev_dirty > 0 else 0.0
+
+        return dirty_price, price_date, quote_time, chg_pct, chg_abs, prev_dirty
+
+    # 3. Fallback: Börse Frankfurt JSON API (bidLimit + accrued coupon)
+    try:
+        r_bf = await client.get(
+            "https://api.boerse-frankfurt.de/v1/data/quote_box/single?isin=ES0000012411",
+            headers={"Accept": "application/json"},
+            timeout=4.0,
+        )
+        if r_bf.status_code == 200:
+            bf = r_bf.json()
+            clean_bid = bf.get("retailBid") or bf.get("bidLimit") or bf.get("lastPrice")
+            if clean_bid is not None and float(clean_bid) > 50.0:
+                clean_bid = float(clean_bid)
+                local_dt = datetime.now(madrid_tz)
+                ts_str = bf.get("timestamp") or bf.get("timestampLastPrice")
+                if ts_str:
+                    try:
+                        local_dt = datetime.fromisoformat(str(ts_str).replace("Z", "+00:00")).astimezone(madrid_tz)
+                    except Exception:
+                        pass
+                price_date = local_dt.strftime("%Y-%m-%d")
+                quote_time = local_dt.strftime("%H:%M")
+                accrued_pct = _compute_spanish_bond_accrued_pct(local_dt.date())
+                dirty_price = round((clean_bid + accrued_pct) / 100.0, 6)
+                prev_dirty = None
+                chg_abs = None
+                chg_pct = None
+                if bf.get("changeToPrevDayAbsolute") is not None:
+                    prev_clean = clean_bid - float(bf["changeToPrevDayAbsolute"])
+                    prev_b_str = get_previous_business_date()
+                    prev_accrued = _compute_spanish_bond_accrued_pct(prev_b_str) if prev_b_str else accrued_pct
+                    prev_dirty = round((prev_clean + prev_accrued) / 100.0, 6)
+                    chg_abs = round(dirty_price - prev_dirty, 6)
+                    chg_pct = round((chg_abs / prev_dirty) * 100.0, 2) if prev_dirty > 0 else 0.0
+                return dirty_price, price_date, quote_time, chg_pct, chg_abs, prev_dirty
+    except Exception as e:
+        logger.debug(f"Börse Frankfurt fallback failed for ES0000012411: {e}")
+
+    return None, None, None, None, None, None
 
 
 async def _fetch_boerse_frankfurt_price(isin: str) -> tuple[Optional[float], Optional[str], Optional[str], Optional[float], Optional[float], Optional[float]]:
@@ -472,15 +635,6 @@ async def get_price_with_date(
         _price_cache[isin] = {"price": 0.0, "date": datetime.now().strftime("%Y-%m-%d"), "ts": datetime.now()}
         return 0.0, datetime.now().strftime("%Y-%m-%d")
 
-    if isin == "ES0000012411":
-        # Spanish Government Bond 5.75% 2032 (Trade Republic): fixed purchase value (4000.99 EUR) with current date
-        today_str = datetime.now().strftime("%Y-%m-%d")
-        fixed_price = 1.12806
-        if isin not in _price_cache or _price_cache[isin].get("date") != today_str:
-            _price_cache[isin] = {"price": fixed_price, "date": today_str, "ts": datetime.now()}
-            _save_cached_price(isin, today_str, fixed_price, source="purchase_fixed")
-        return fixed_price, today_str
-
     if isin == TR_CASH_ISIN:
         # Trade Republic Cuenta Remunerada EUR: starts at 1.000000 EUR on 2026-11-24 and
         # automatically steps up on the 1st of each month with credited monthly net interest.
@@ -550,8 +704,11 @@ async def _scrape_price_with_date_impl(
     if is_live_traded:
         live_p, live_d, live_time = None, None, None
         live_chg_pct, live_chg_abs, live_prev_close = None, None, None
+        # 0. Spanish Government Bond 5.75% 2032 (Trade Republic LS Exchange Bid + accrued coupon)
+        if isin == "ES0000012411":
+            live_p, live_d, live_time, live_chg_pct, live_chg_abs, live_prev_close = await _fetch_spanish_bond_tr_sell_price()
         # Try primary exchange: Börse Frankfurt for European ETCs/ETFs (IE00B4ND3602, etc.)
-        if isin == "IE00B4ND3602" or (ticker and ticker.endswith(".DE")):
+        elif isin == "IE00B4ND3602" or (ticker and ticker.endswith(".DE")):
             live_p, live_d, live_time, live_chg_pct, live_chg_abs, live_prev_close = await _fetch_boerse_frankfurt_price(isin)
 
         # Fallback to Yahoo Finance live quote if Börse Frankfurt didn't return
@@ -2041,12 +2198,27 @@ async def _fetch_full_price_history_impl(isin: str, ticker: str | None = None) -
         return res
 
     if isin == "ES0000012411":
-        fixed_price = 1.12806
-        today_str = datetime.now().strftime("%Y-%m-%d")
-        res = [
-            {"date": "2026-10-26", "price": fixed_price},
-            {"date": today_str, "price": fixed_price},
-        ]
+        pts: dict[str, float] = {"2026-10-26": 1.12806}
+        try:
+            if SessionLocal and PriceCache:
+                db_s = SessionLocal()
+                try:
+                    rows = db_s.query(PriceCache).filter(PriceCache.isin == isin).order_by(PriceCache.date.asc()).all()
+                    for r in rows:
+                        if r.price and r.price > 0 and r.source != "purchase_fixed":
+                            pts[r.date] = round(float(r.price), 6)
+                finally:
+                    db_s.close()
+        except Exception:
+            pass
+        curr_p, curr_d = await get_price_with_date(isin)
+        prev_c = _price_cache.get(isin, {}).get("prev_close")
+        prev_b = get_previous_business_date()
+        if prev_c and prev_c > 0 and prev_b and (not curr_d or prev_b < curr_d):
+            pts.setdefault(prev_b, round(float(prev_c), 6))
+        if curr_p and curr_p > 0:
+            pts[curr_d or datetime.now().strftime("%Y-%m-%d")] = round(float(curr_p), 6)
+        res = [{"date": d, "price": p} for d, p in sorted(pts.items())]
         _history_cache[max_key] = (datetime.now(), res)
         return res
 

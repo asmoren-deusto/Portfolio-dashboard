@@ -1186,7 +1186,7 @@ PORTFOLIO_ETF_PROXIES = {
     "LU0171307068": {"ticker": "IXJ",  "name": "iShares Global Healthcare ETF", "desc": "Salud y Biotecnología Global"},
     "IE00BKSBD942": {"ticker": "IXJ",  "name": "iShares Global Healthcare ETF", "desc": "Salud y Biotecnología Global (Polar)"},
     # Renta Fija / Bonos / Crédito / Liquidez:
-    "ES0000012411": {"ticker": "FIJO", "name": "Precio Fijo (Sin réplica)", "desc": "Fijo a Precio de Compra", "is_fixed": True},
+    "ES0000012411": {"ticker": "LSX",  "name": "Bono España 5,75% Jul 32 (LS Exchange Bid)", "desc": "Precio de Venta en Tiempo Real (Cupón Corrido incl.)", "is_realtime": True},
     "CASH_TR_EUR":  {"ticker": "FIJO", "name": "Cuenta Remunerada (Sin fluctuación)", "desc": "Liquidez Remunerada EUR (2,50% TIN · Pago mensual)", "is_fixed": True},
     "LU1623762843": {"ticker": "HYG",  "name": "iShares iBoxx $ High Yield Corporate Bond", "desc": "Crédito y Renta Fija Privada"},
     "LU0840158819": {"ticker": "SHYG", "name": "iShares 0-5 Year High Yield Corp Bond", "desc": "Renta Fija Corporativa High Yield Corta Duración (Storm)"},
@@ -1275,9 +1275,7 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
     unique_etfs = set()
 
     for isin, f_val in fund_values.items():
-        if isin == "ES0000012411":
-            proxy_info = {"ticker": "FIJO", "name": "Precio Fijo (Sin réplica)", "desc": "Fijo a Precio de Compra", "is_fixed": True}
-        elif isin == "CASH_TR_EUR":
+        if isin == "CASH_TR_EUR":
             proxy_info = {"ticker": "FIJO", "name": "Cuenta Remunerada (Sin fluctuación)", "desc": "Liquidez Remunerada EUR (2,50% TIN · Pago mensual)", "is_fixed": True}
         elif isin == "US67066G1040":
             proxy_info = {"ticker": "NVDA", "name": "NVIDIA (Tiempo Real)", "desc": "Acción Directa en Tiempo Real", "is_realtime": True}
@@ -1308,13 +1306,36 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
         })
 
     etf_tickers_list = sorted(list(unique_etfs))
-    fetch_tickers = sorted(list((unique_etfs - {"FIJO"}) | {"EURUSD=X"}))
+    fetch_tickers = sorted(list((unique_etfs - {"FIJO", "LSX"}) | {"EURUSD=X"}))
 
     # Extended quotes for all ETF proxies and EURUSD currency
     quotes = _fetch_quotes_extended(fetch_tickers)
 
-    # Inyección de activo fijo (bono a coste de compra, sin fluctuación intradía)
-    fixed_bond_p = navs.get("ES0000012411", 1.1281)
+    # Real-time Spanish Government Bond quote (LS Exchange Dirty Bid + accrued coupon)
+    from app.services.price_service import _price_cache as _svc_pc
+    bond_live = _svc_pc.get("ES0000012411", {})
+    bond_p = bond_live.get("price") or navs.get("ES0000012411", 1.1457)
+    bond_prev = bond_live.get("prev_close") or bond_p
+    bond_chg = round(bond_p - bond_prev, 6)
+    bond_chg_pct = bond_live.get("daily_change_pct") if bond_live.get("daily_change_pct") is not None else (round((bond_chg / bond_prev) * 100.0, 2) if bond_prev else 0.0)
+    quotes["LSX"] = {
+        "ticker": "LSX",
+        "price": round(bond_p * 100.0, 3),
+        "regular_price": round(bond_p * 100.0, 3),
+        "prev_close": round(bond_prev * 100.0, 3),
+        "change": round(bond_chg * 100.0, 3),
+        "change_pct": bond_chg_pct,
+        "regular_change_pct": bond_chg_pct,
+        "official_close_pct": bond_chg_pct,
+        "official_close_price": round(bond_prev * 100.0, 3),
+        "market_state": "REGULAR",
+        "is_indicative": False,
+        "proxy_used": None,
+        "currency": "EUR",
+    }
+
+    # Inyección de activo fijo (cuenta remunerada sin fluctuación intradía)
+    fixed_bond_p = 1.0
     quotes["FIJO"] = {
         "ticker": "FIJO",
         "price": fixed_bond_p,
@@ -1350,6 +1371,8 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
             quotes["FIJO"]["official_close_price"] = fixed_bond_p
             quotes["FIJO"]["is_indicative"] = False
             quotes["FIJO"]["proxy_used"] = None
+            continue
+        if t == "LSX":
             continue
 
         q = quotes.get(t, {})
@@ -1415,7 +1438,7 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
 
     # Attach live ETF quote info & simulated gain to each holding
     for h in holdings:
-        if h.get("is_fixed") or h["isin"] == "ES0000012411" or h["etf_ticker"] == "FIJO":
+        if h.get("is_fixed") or h["etf_ticker"] == "FIJO":
             fixed_p = h.get("nav") or 1.1281
             h["etf_price"] = fixed_p
             h["etf_change_pct"] = 0.0
@@ -1455,7 +1478,8 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
         "EWJ": 0.05,   # Japan ~5% USD
         "EPP": 0.18,   # Pacific ex-Japan (HKD pegged to USD ~18%, AUD/SGD/NZD ~82%)
         "IXJ": 0.70,   # Global Healthcare ~70% USD
-        "FIJO": 0.00,  # Bonos España Fijo a precio de compra 0% USD (100% EUR)
+        "FIJO": 0.00,  # Liquidez EUR 0% USD (100% EUR)
+        "LSX": 0.00,   # Bono Soberano España 0% USD (100% EUR)
         "BWX": 0.00,   # Bonos Soberanos España 0% USD (100% EUR)
         "HYG": 1.00,   # US High Yield 100% USD
         "SHYG": 0.00,  # Storm Bond Fund RC EUR 0% USD (clase 100% cubierta a EUR)
@@ -1512,7 +1536,7 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
         # Download cash ETFs, all futures/index proxies and EURUSD (cached across brokers for 45s)
         all_proxy_symbols = list(set(ETF_PREMARKET_LIVE_PROXIES.values()))
         all_known_etfs = list((set([p["ticker"] for p in PORTFOLIO_ETF_PROXIES.values()] + etf_tickers_list)) - {"FIJO"})
-        download_tickers = sorted(list(set(all_known_etfs + all_proxy_symbols + ["ES=F", "NQ=F", "EURUSD=X"]) - {"FIJO"}))
+        download_tickers = sorted(list(set(all_known_etfs + all_proxy_symbols + ["ES=F", "NQ=F", "EURUSD=X"]) - {"FIJO", "LSX"}))
 
         df = None
         cached_df_entry = _etf_intraday_cache.get(fetch_period)
