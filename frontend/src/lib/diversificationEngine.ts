@@ -725,7 +725,8 @@ export function analyzePortfolioDiversification(positions: Position[]): Diversif
   }
 
   // 1. Accumulate weights
-  const geoValues: Record<string, number> = {}
+  const equityGeoValues: Record<string, number> = {}
+  const allGeoValues: Record<string, number> = {}
   const equitySectorValues: Record<string, number> = {}
   const allSectorValues: Record<string, number> = {}
   const currencyValues: Record<string, number> = {}
@@ -735,9 +736,12 @@ export function analyzePortfolioDiversification(positions: Position[]): Diversif
     const pVal = pos.current_value || 0
     const tax = resolveAssetTaxonomy(pos)
 
-    // Geo
+    // Geo (normalized over Equity sleeve per Morningstar/MSCI ACWI equity benchmark methodology)
     for (const [rId, rShare] of Object.entries(tax.geo)) {
-      geoValues[rId] = (geoValues[rId] || 0) + pVal * rShare
+      allGeoValues[rId] = (allGeoValues[rId] || 0) + pVal * rShare
+      if (tax.assetClass === 'equity') {
+        equityGeoValues[rId] = (equityGeoValues[rId] || 0) + pVal * rShare
+      }
     }
     // Sectors (GICS Equity Sectors exclude Fixed Income & Cash per Morningstar/MSCI methodology)
     for (const [sId, sShare] of Object.entries(tax.sectors)) {
@@ -754,15 +758,17 @@ export function analyzePortfolioDiversification(positions: Position[]): Diversif
     assetClassValues[tax.assetClass] = (assetClassValues[tax.assetClass] || 0) + pVal
   }
 
-  const equitySectorTotal = assetClassValues['equity'] || 0
-  const hasEquityForSectors = equitySectorTotal > 0.01
-  const sectorValues = hasEquityForSectors ? equitySectorValues : allSectorValues
-  const sectorBaseValue = hasEquityForSectors ? equitySectorTotal : totalValue
+  const equityTotal = assetClassValues['equity'] || 0
+  const hasEquity = equityTotal > 0.01
+  const geoValues = hasEquity ? equityGeoValues : allGeoValues
+  const geoBaseValue = hasEquity ? equityTotal : totalValue
+  const sectorValues = hasEquity ? equitySectorValues : allSectorValues
+  const sectorBaseValue = hasEquity ? equityTotal : totalValue
 
-  // 2. Build Geographic Comparison
+  // 2. Build Geographic Comparison (normalized over Equity sleeve vs MSCI ACWI)
   const geographicBreakdown: GeographicComparisonItem[] = WORLD_GEO_BENCHMARK.map((reg) => {
     const val = geoValues[reg.id] || 0
-    const pWeight = (val / totalValue) * 100
+    const pWeight = geoBaseValue > 0 ? (val / geoBaseValue) * 100 : 0
     const delta = pWeight - reg.worldWeight
 
     let status: 'overweight' | 'underweight' | 'aligned' = 'aligned'
@@ -1610,7 +1616,8 @@ export function calculateCashFlowRebalance(
   geographicBreakdown: GeographicComparisonItem[],
   newCashAmount: number
 ): CashFlowRebalanceItem[] {
-  const newTotal = totalPortfolioValue + newCashAmount
+  const baseGeoValue = geographicBreakdown.reduce((acc, item) => acc + item.portfolioValue, 0) || totalPortfolioValue
+  const newTotal = baseGeoValue + newCashAmount
 
   // 1. Calculate deficit for each region
   const deficits = geographicBreakdown.map((item) => {
