@@ -21,6 +21,7 @@ DEFAULT_PROXIES = {
     "LU1372006947": ("EFV", "Value Internacional (Cobas)", "Renta Variable Deep Value"),
     "IE000QAZP7L2": ("EEM", "Mercados Emergentes", "Diversificación Geográfica"),
     "IE00BYX5NH74": ("EWJ", "Renta Variable Japón", "Diversificación Asia Desarrollada"),
+    "IE0007201266": ("EPP", "Asia-Pacífico ex-Japón (Vanguard)", "Diversificación Pacífico Desarrollado"),
     "LU0261952682": ("EZU", "Euro Stoxx 50 (Europa)", "Renta Variable Europea"),
     "LU0171307068": ("XLV", "World Healthscience (Salud)", "Sector Defensivo Anticíclico"),
     "IE00BKSBD942": ("XLV", "Polar Capital Healthcare (Salud)", "Sector Defensivo Anticíclico"),

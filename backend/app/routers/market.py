@@ -214,6 +214,7 @@ ETF_PREMARKET_LIVE_PROXIES = {
     "EFV":  "^STOXX50E",  # RV Internacional EAFE Value (sesión europea)
     "AVDV": "^STOXX50E",  # RV Internacional Small/Mid Cap Value (sesión europea)
     "EWJ":  "NIY=F",      # Futuros Nikkei 225 24h CME Globex (guía RV Japón fuera de horas de Tokio)
+    "EPP":  "NIY=F",      # Futuros Nikkei 225 24h (guía Asia-Pacífico ex-Japón fuera de sesión regular)
     "URTH": "ES=F",       # Futuros S&P 500 24h CME Globex (guía RV global antes de apertura NY)
     "ACWI": "ES=F",       # Futuros S&P 500 24h
     "XLK":  "NQ=F",       # Futuros Nasdaq 100 24h CME Globex (guía tecnológica para DNB y Polar)
@@ -1176,8 +1177,9 @@ PORTFOLIO_ETF_PROXIES = {
     # Mercados Emergentes:
     "IE000QAZP7L2": {"ticker": "EEM",  "name": "iShares MSCI Emerging Markets", "desc": "Mercados Emergentes"},
     "IE00BYX5M476": {"ticker": "EEM",  "name": "iShares MSCI Emerging Markets", "desc": "Mercados Emergentes"},
-    # Japón:
+    # Japón y Asia-Pacífico:
     "IE00BYX5NH74": {"ticker": "EWJ",  "name": "iShares MSCI Japan ETF", "desc": "Renta Variable Japón"},
+    "IE0007201266": {"ticker": "EPP",  "name": "iShares MSCI Pacific ex Japan ETF", "desc": "Asia-Pacífico ex-Japón (Australia, HK, Singapur)"},
     # Europa:
     "LU0261952682": {"ticker": "FEZ",  "name": "SPDR EURO STOXX 50 ETF", "desc": "Euro Stoxx 50 (Europa)"},
     # Salud:
@@ -1451,6 +1453,7 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
         "EFV": 0.25,   # EAFE Value (Cobas Selection ~25% USD)
         "AVDV": 0.20,  # Int. Small Cap Value (Horos Value Internacional ~20% USD)
         "EWJ": 0.05,   # Japan ~5% USD
+        "EPP": 0.18,   # Pacific ex-Japan (HKD pegged to USD ~18%, AUD/SGD/NZD ~82%)
         "IXJ": 0.70,   # Global Healthcare ~70% USD
         "FIJO": 0.00,  # Bonos España Fijo a precio de compra 0% USD (100% EUR)
         "BWX": 0.00,   # Bonos Soberanos España 0% USD (100% EUR)

@@ -163,6 +163,7 @@ KNOWN_TICKERS: dict[str, str] = {
     "LU0261952682": "0P00006DA4.F",  # Fidelity Euro 50 Index Fund A-ACC-EUR
     "IE00B4ND3602": "PPFB.DE",  # iShares Physical Gold ETC (Lang & Schwarz / Xetra)
     "IE0032126645": "0P00000SUJ.F",  # Vanguard U.S. 500 Index EUR Acc
+    "IE0007201266": "0P00012I6P.F",  # Vanguard Pacific ex-Japan Stock Index EUR Acc
     "FR0000989626": "0P00000LRT.F",  # Groupama Trésorerie IC
     "LU0840158819": "0P0000YW76.F",  # Storm Fund II - Storm Bond Fund RC EUR
     "US67066G1040": "NVD.DE",  # NVIDIA Corp (Lang & Schwarz / Xetra EUR)
@@ -1331,6 +1332,7 @@ _ONVISTA_IDS: dict[str, str] = {
     "LU0171307068": "16536325",
     "LU0302296495": "29370671",
     "IE000QAZP7L2": "214954797",
+    "IE0007201266": "72862739",
 }
 
 

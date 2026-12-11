@@ -267,6 +267,16 @@ ASSETS = json.loads(r'''[
     "morningstar_id": "0P0001JDIB",
     "category": "Renta Variable Sector Salud Global",
     "ter": 1.58
+  },
+  {
+    "isin": "IE0007201266",
+    "name": "Vanguard Pacific ex-Japan Stock Index",
+    "ticker": "0P00012I6P.F",
+    "asset_type": "fund",
+    "currency": "EUR",
+    "morningstar_id": "0P00012I6P",
+    "category": "Renta Variable Asia-Pacífico ex-Japón",
+    "ter": 0.16
   }
 ]''')
 
@@ -2297,6 +2307,24 @@ PRICES = json.loads(r'''[
     "isin": "0192#0011",
     "date": "2026-11-27",
     "price": 22.75894,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE0007201266",
+    "date": "2026-12-09",
+    "price": 375.3488,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE0007201266",
+    "date": "2026-12-10",
+    "price": 374.4627,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE0032126645",
+    "date": "2026-12-10",
+    "price": 79.9459,
     "currency": "EUR"
   }
 ]''')
@@ -4869,5 +4897,29 @@ TRANSACTIONS = json.loads(r'''[
     "date": "2026-12-02",
     "broker": "myinvestor",
     "notes": "Suscripción por Traspaso Interno (desde Gamma Global FI, coste fiscal originario 3.571,40 € de valor 3.903,77 €, fecha valor 01/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "IE0032126645",
+    "type": "sell",
+    "shares": 24.59,
+    "price": 79.9459,
+    "amount": 1965.87,
+    "fees": 0.0,
+    "date": "2026-12-11",
+    "broker": "myinvestor",
+    "notes": "Reembolso por Traspaso Interno (a Vanguard Pacific ex-Japan Stock Index, ref 0232194950112, orden 0232194950112, fecha valor 10/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "IE0007201266",
+    "type": "buy",
+    "shares": 5.25,
+    "price": 374.4627,
+    "amount": 1965.87,
+    "fees": 0.0,
+    "date": "2026-12-11",
+    "broker": "myinvestor",
+    "notes": "Suscripción por Traspaso Interno (desde Vanguard US 500 Stock, ref 0232194950112, orden 0232194950112, coste fiscal originario 1.896,41 € de valor 1.965,87 €, fecha valor 10/12/2026)"
   }
 ]''')

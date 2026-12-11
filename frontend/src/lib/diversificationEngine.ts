@@ -351,6 +351,13 @@ const ASSET_REGISTRY: Record<string, AssetTaxonomy> = {
     assetClass: 'equity',
     currencies: { USD: 1.0 },
   },
+  // Vanguard Pacific ex-Japan Stock Index Fund EUR Acc (IE0007201266)
+  IE0007201266: {
+    geo: { pacific: 1.0, north_america: 0.0, europe: 0.0, japan: 0.0, emerging: 0.0, other: 0.0 },
+    sectors: { financials: 0.42, materials: 0.14, utilities: 0.11, industrials: 0.10, health: 0.07, consumer_disc: 0.05, comms: 0.04, consumer_stap: 0.04, energy: 0.03 },
+    assetClass: 'equity',
+    currencies: { USD: 0.18, Other: 0.82 },
+  },
   // iShares Core S&P 500 UCITS ETF (Acc) (IE00B5BMR087)
   IE00B5BMR087: {
     geo: { north_america: 1.0, europe: 0.0, japan: 0.0, pacific: 0.0, emerging: 0.0, other: 0.0 },
