@@ -2349,6 +2349,12 @@ PRICES = json.loads(r'''[
     "currency": "EUR"
   },
   {
+    "isin": "IE0032126645",
+    "date": "2026-12-14",
+    "price": 79.561,
+    "currency": "EUR"
+  },
+  {
     "isin": "0192#0011",
     "date": "2026-12-07",
     "price": 23.3049,
@@ -4984,5 +4990,29 @@ TRANSACTIONS = json.loads(r'''[
     "date": "2026-12-16",
     "broker": "myinvestor",
     "notes": "Liquidez pendiente en MyInvestor tras reembolso Vanguard Pacific ex-Japan (ref 163717075/4, líquido neto tras retención 28,31 €)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "IE00BKSBD942",
+    "type": "sell",
+    "shares": 46.272,
+    "price": 84.5429,
+    "amount": 3911.97,
+    "fees": 0.0,
+    "date": "2026-12-14",
+    "broker": "myinvestor",
+    "notes": "Reembolso por Traspaso Interno (a Vanguard US 500 Stock, ref 0232195921594, orden 0232195921594, fecha valor 11/12/2026, 46,272 part. R USD @ 91,18 USD = 4.219,08 USD)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "IE0032126645",
+    "type": "buy",
+    "shares": 49.16,
+    "price": 79.561,
+    "amount": 3911.97,
+    "fees": 0.0,
+    "date": "2026-12-15",
+    "broker": "myinvestor",
+    "notes": "Suscripción por Traspaso Interno (desde Polar Capital Healthcare Opps, ref 0232195921594, orden 0232195921594, coste fiscal originario 3.739,24 € de valor 3.911,97 €, fecha valor 14/12/2026)"
   }
 ]''')
