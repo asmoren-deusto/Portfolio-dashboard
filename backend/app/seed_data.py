@@ -277,6 +277,15 @@ ASSETS = json.loads(r'''[
     "morningstar_id": "0P00012I6P",
     "category": "Renta Variable Asia-Pacífico ex-Japón",
     "ter": 0.16
+  },
+  {
+    "isin": "CASH_MYINVESTOR_EUR",
+    "name": "Liquidez MyInvestor (Pendiente)",
+    "ticker": "CASH_MYINV",
+    "asset_type": "cash",
+    "currency": "EUR",
+    "category": "Liquidez / Cuenta Corriente EUR",
+    "ter": 0.0
   }
 ]''')
 
@@ -2325,6 +2334,18 @@ PRICES = json.loads(r'''[
     "isin": "IE0032126645",
     "date": "2026-12-10",
     "price": 79.9459,
+    "currency": "EUR"
+  },
+  {
+    "isin": "IE0007201266",
+    "date": "2026-12-16",
+    "price": 359.311,
+    "currency": "EUR"
+  },
+  {
+    "isin": "CASH_MYINVESTOR_EUR",
+    "date": "2026-12-16",
+    "price": 1.0,
     "currency": "EUR"
   },
   {
@@ -4939,5 +4960,29 @@ TRANSACTIONS = json.loads(r'''[
     "date": "2026-12-11",
     "broker": "myinvestor",
     "notes": "Suscripción por Traspaso Interno (desde Vanguard US 500 Stock, ref 0232194950112, orden 0232194950112, coste fiscal originario 1.896,41 € de valor 1.965,87 €, fecha valor 10/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "IE0007201266",
+    "type": "sell",
+    "shares": 5.25,
+    "price": 359.311,
+    "amount": 1886.38,
+    "fees": 0.0,
+    "date": "2026-12-16",
+    "broker": "myinvestor",
+    "notes": "Venta/Reembolso I.I.C. Vanguard Pacific ex-Japan Stock Index (ref 163717075/4, fecha valor 17/12/2026, retención destino 28,31 €, líquido neto 1.858,07 €)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "CASH_MYINVESTOR_EUR",
+    "type": "buy",
+    "shares": 1858.07,
+    "price": 1.0,
+    "amount": 1858.07,
+    "fees": 0.0,
+    "date": "2026-12-16",
+    "broker": "myinvestor",
+    "notes": "Liquidez pendiente en MyInvestor tras reembolso Vanguard Pacific ex-Japan (ref 163717075/4, líquido neto tras retención 28,31 €)"
   }
 ]''')

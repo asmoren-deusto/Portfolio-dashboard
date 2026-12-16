@@ -1277,6 +1277,8 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
     for isin, f_val in fund_values.items():
         if isin == "CASH_TR_EUR":
             proxy_info = {"ticker": "FIJO", "name": "Cuenta Remunerada (Sin fluctuación)", "desc": "Liquidez Remunerada EUR (2,50% TIN · Pago mensual)", "is_fixed": True}
+        elif isin.startswith("CASH_"):
+            proxy_info = {"ticker": "FIJO", "name": "Liquidez / Cuenta (Sin fluctuación)", "desc": "Liquidez pendiente disponible EUR", "is_fixed": True}
         elif isin == "US67066G1040":
             proxy_info = {"ticker": "NVDA", "name": "NVIDIA (Tiempo Real)", "desc": "Acción Directa en Tiempo Real", "is_realtime": True}
         else:
