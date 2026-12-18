@@ -198,6 +198,9 @@ export const SimulatedPortfolioCard: React.FC<SimulatedPortfolioCardProps> = ({
   const summary = data?.summary
   const fxInfo = summary?.fx_info
   const holdings = data?.holdings ?? []
+  const replicaHoldings = holdings.filter(
+    (h) => h.isin !== 'BTC-EUR' && h.etf_ticker !== 'BTC-EUR'
+  )
 
   // Best and worst performing assets from user's portfolio
   const { bestPortfolioAsset, worstPortfolioAsset } = useMemo(() => {
@@ -359,6 +362,7 @@ export const SimulatedPortfolioCard: React.FC<SimulatedPortfolioCardProps> = ({
     }
   }, [holdings, positions, bestStock, worstStock])
   const etfs = data?.etfs_summary ?? []
+  const replicaEtfs = etfs.filter((etf) => etf.ticker !== 'BTC-EUR')
   const chartPoints = data?.chart_points ?? []
   const sessionMarkers = useMemo(() => {
     return (data?.session_markers ?? []).filter(
@@ -1351,7 +1355,7 @@ export const SimulatedPortfolioCard: React.FC<SimulatedPortfolioCardProps> = ({
                   )}
                 >
                   <Layers className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>Por Fondos ({holdings.length})</span>
+                  <span>Por Fondos ({replicaHoldings.length})</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('etfs')}
@@ -1363,7 +1367,7 @@ export const SimulatedPortfolioCard: React.FC<SimulatedPortfolioCardProps> = ({
                   )}
                 >
                   <PieChart className="w-3.5 h-3.5 text-amber-500" />
-                  <span>ETFs Agrupados ({etfs.length})</span>
+                  <span>ETFs Agrupados ({replicaEtfs.length})</span>
                 </button>
               </div>
             </div>
@@ -1386,7 +1390,7 @@ export const SimulatedPortfolioCard: React.FC<SimulatedPortfolioCardProps> = ({
                     {isLoading ? (
                         <TableSkeletonRows rows={5} cols={6} />
                       ) : (
-                        holdings.map((h, i) => {
+                        replicaHoldings.map((h, i) => {
                           const etfInfo = ETF_INFO_MAP[h.etf_ticker]
                           const displayName = etfInfo?.name || h.etf_name || h.etf_desc || h.etf_ticker
                           const isEtfPos = (h.etf_change_pct ?? 0) >= 0
@@ -1545,7 +1549,7 @@ export const SimulatedPortfolioCard: React.FC<SimulatedPortfolioCardProps> = ({
                     {isLoading ? (
                         <TableSkeletonRows rows={4} cols={6} />
                       ) : (
-                        etfs.map((etf, i) => {
+                        replicaEtfs.map((etf, i) => {
                           const info = ETF_INFO_MAP[etf.ticker]
                           const displayName = info?.name || etf.name || etf.ticker
                           const isPos = (etf.change_pct ?? 0) >= 0

@@ -168,6 +168,7 @@ KNOWN_TICKERS: dict[str, str] = {
     "LU0840158819": "0P0000YW76.F",  # Storm Fund II - Storm Bond Fund RC EUR
     "US67066G1040": "NVD.DE",  # NVIDIA Corp (Lang & Schwarz / Xetra EUR)
     "IE00B5BMR087": "SXR8.DE",  # iShares Core S&P 500 UCITS ETF (Acc) (Lang & Schwarz / Xetra EUR)
+    "BTC-EUR": "BTC-EUR",  # Bitcoin (Coinbase / Kraken real-time EUR)
 }
 
 LIVE_TRADED_ISINS: set[str] = {
@@ -175,6 +176,7 @@ LIVE_TRADED_ISINS: set[str] = {
     "US67066G1040",  # NVIDIA Corp
     "IE00B5BMR087",  # iShares Core S&P 500 UCITS ETF
     "ES0000012411",  # Bonos Gobierno España 5.75% 30-Jul-2032 (LS Exchange real-time Bid + accrued coupon)
+    "BTC-EUR",       # Bitcoin (Coinbase / Kraken real-time EUR)
 }
 
 
@@ -433,6 +435,75 @@ async def _fetch_spanish_bond_tr_sell_price() -> tuple[Optional[float], Optional
     return None, None, None, None, None, None
 
 
+async def _fetch_btc_eur_realtime() -> tuple[Optional[float], Optional[str], Optional[str], Optional[float], Optional[float], Optional[float]]:
+    """
+    Fetch real-time 24/7 BTC-EUR spot price, date, local quote time, daily change %,
+    daily change abs, and 24h/day open reference from Coinbase (primary) with Kraken fallback.
+    """
+    import zoneinfo
+
+    madrid_tz = zoneinfo.ZoneInfo("Europe/Madrid")
+    client = _get_async_client()
+    now_dt = datetime.now(madrid_tz)
+    price_date = now_dt.strftime("%Y-%m-%d")
+    quote_time = now_dt.strftime("%H:%M")
+
+    # 1. Primary: Coinbase Exchange 24h stats + spot
+    try:
+        r_stats = await client.get(
+            "https://api.exchange.coinbase.com/products/BTC-EUR/stats",
+            headers={"Accept": "application/json"},
+            timeout=5.0,
+        )
+        if r_stats.status_code == 200:
+            st = r_stats.json()
+            last_p = float(st["last"]) if st.get("last") else None
+            open_p = float(st["open"]) if st.get("open") else None
+            if last_p and last_p > 0:
+                price = round(last_p, 2)
+                prev_close = round(open_p, 2) if (open_p and open_p > 0) else None
+                chg_abs = round(price - prev_close, 2) if prev_close else None
+                chg_pct = round((chg_abs / prev_close) * 100.0, 2) if (prev_close and chg_abs is not None) else None
+                return price, price_date, quote_time, chg_pct, chg_abs, prev_close
+    except Exception as e:
+        logger.debug(f"Coinbase stats fetch failed for BTC-EUR: {e}")
+
+    try:
+        r_spot = await client.get(
+            "https://api.coinbase.com/v2/prices/BTC-EUR/spot",
+            headers={"Accept": "application/json"},
+            timeout=5.0,
+        )
+        if r_spot.status_code == 200:
+            amt = ((r_spot.json().get("data") or {}).get("amount"))
+            if amt and float(amt) > 0:
+                return round(float(amt), 2), price_date, quote_time, None, None, None
+    except Exception as e:
+        logger.debug(f"Coinbase spot fetch failed for BTC-EUR: {e}")
+
+    # 2. Fallback: Kraken public Ticker (XBTEUR)
+    try:
+        r_kr = await client.get(
+            "https://api.kraken.com/0/public/Ticker?pair=XBTEUR",
+            headers={"Accept": "application/json"},
+            timeout=5.0,
+        )
+        if r_kr.status_code == 200:
+            res = r_kr.json().get("result") or {}
+            pair_data = res.get("XXBTZEUR") or (next(iter(res.values())) if res else None)
+            if pair_data and pair_data.get("c"):
+                last_p = round(float(pair_data["c"][0]), 2)
+                open_p = round(float(pair_data["o"]), 2) if pair_data.get("o") else None
+                if last_p > 0:
+                    chg_abs = round(last_p - open_p, 2) if open_p else None
+                    chg_pct = round((chg_abs / open_p) * 100.0, 2) if (open_p and chg_abs is not None) else None
+                    return last_p, price_date, quote_time, chg_pct, chg_abs, open_p
+    except Exception as e:
+        logger.debug(f"Kraken fallback failed for BTC-EUR: {e}")
+
+    return None, None, None, None, None, None
+
+
 async def _fetch_boerse_frankfurt_price(isin: str) -> tuple[Optional[float], Optional[str], Optional[str], Optional[float], Optional[float], Optional[float]]:
     """
     Fetch real-time trade price, date, local quote time, daily change %, daily change abs,
@@ -485,6 +556,75 @@ async def _fetch_boerse_frankfurt_price(isin: str) -> tuple[Optional[float], Opt
                 return price, price_date, quote_time, chg_pct, chg_abs, prev_close
     except Exception as e:
         logger.debug(f"Börse Frankfurt quote failed for {isin}: {e}")
+    return None, None, None, None, None, None
+
+
+async def _fetch_btc_eur_realtime() -> tuple[Optional[float], Optional[str], Optional[str], Optional[float], Optional[float], Optional[float]]:
+    """
+    Fetch real-time 24/7 BTC-EUR spot price, date, local quote time, daily change %,
+    daily change abs, and 24h/day open reference from Coinbase (primary) with Kraken fallback.
+    """
+    import zoneinfo
+
+    madrid_tz = zoneinfo.ZoneInfo("Europe/Madrid")
+    client = _get_async_client()
+    now_dt = datetime.now(madrid_tz)
+    price_date = now_dt.strftime("%Y-%m-%d")
+    quote_time = now_dt.strftime("%H:%M")
+
+    # 1. Primary: Coinbase Exchange 24h stats + spot
+    try:
+        r_stats = await client.get(
+            "https://api.exchange.coinbase.com/products/BTC-EUR/stats",
+            headers={"Accept": "application/json"},
+            timeout=5.0,
+        )
+        if r_stats.status_code == 200:
+            st = r_stats.json()
+            last_p = float(st["last"]) if st.get("last") else None
+            open_p = float(st["open"]) if st.get("open") else None
+            if last_p and last_p > 0:
+                price = round(last_p, 2)
+                prev_close = round(open_p, 2) if (open_p and open_p > 0) else None
+                chg_abs = round(price - prev_close, 2) if prev_close else None
+                chg_pct = round((chg_abs / prev_close) * 100.0, 2) if (prev_close and chg_abs is not None) else None
+                return price, price_date, quote_time, chg_pct, chg_abs, prev_close
+    except Exception as e:
+        logger.debug(f"Coinbase stats fetch failed for BTC-EUR: {e}")
+
+    try:
+        r_spot = await client.get(
+            "https://api.coinbase.com/v2/prices/BTC-EUR/spot",
+            headers={"Accept": "application/json"},
+            timeout=5.0,
+        )
+        if r_spot.status_code == 200:
+            amt = ((r_spot.json().get("data") or {}).get("amount"))
+            if amt and float(amt) > 0:
+                return round(float(amt), 2), price_date, quote_time, None, None, None
+    except Exception as e:
+        logger.debug(f"Coinbase spot fetch failed for BTC-EUR: {e}")
+
+    # 2. Fallback: Kraken public Ticker (XBTEUR)
+    try:
+        r_kr = await client.get(
+            "https://api.kraken.com/0/public/Ticker?pair=XBTEUR",
+            headers={"Accept": "application/json"},
+            timeout=5.0,
+        )
+        if r_kr.status_code == 200:
+            res = r_kr.json().get("result") or {}
+            pair_data = res.get("XXBTZEUR") or (next(iter(res.values())) if res else None)
+            if pair_data and pair_data.get("c"):
+                last_p = round(float(pair_data["c"][0]), 2)
+                open_p = round(float(pair_data["o"]), 2) if pair_data.get("o") else None
+                if last_p > 0:
+                    chg_abs = round(last_p - open_p, 2) if open_p else None
+                    chg_pct = round((chg_abs / open_p) * 100.0, 2) if (open_p and chg_abs is not None) else None
+                    return last_p, price_date, quote_time, chg_pct, chg_abs, open_p
+    except Exception as e:
+        logger.debug(f"Kraken fallback failed for BTC-EUR: {e}")
+
     return None, None, None, None, None, None
 
 
@@ -707,6 +847,9 @@ async def _scrape_price_with_date_impl(
         # 0. Spanish Government Bond 5.75% 2032 (Trade Republic LS Exchange Bid + accrued coupon)
         if isin == "ES0000012411":
             live_p, live_d, live_time, live_chg_pct, live_chg_abs, live_prev_close = await _fetch_spanish_bond_tr_sell_price()
+        # 0b. Bitcoin EUR (Coinbase Exchange / Kraken 24/7 real-time spot)
+        elif isin == "BTC-EUR":
+            live_p, live_d, live_time, live_chg_pct, live_chg_abs, live_prev_close = await _fetch_btc_eur_realtime()
         # Try primary exchange: Börse Frankfurt for European ETCs/ETFs (IE00B4ND3602, etc.)
         elif isin == "IE00B4ND3602" or (ticker and ticker.endswith(".DE")):
             live_p, live_d, live_time, live_chg_pct, live_chg_abs, live_prev_close = await _fetch_boerse_frankfurt_price(isin)

@@ -1199,6 +1199,8 @@ PORTFOLIO_ETF_PROXIES = {
     "US67066G1040": {"ticker": "NVDA", "name": "NVIDIA (Tiempo Real)", "desc": "Acción Directa en Tiempo Real", "is_realtime": True},
     # S&P 500 ETF:
     "IE00B5BMR087": {"ticker": "SPY",  "name": "iShares Core S&P 500 ETF", "desc": "S&P 500 (EE.UU.)", "is_realtime": True},
+    # Criptoactivos:
+    "BTC-EUR": {"ticker": "BTC-EUR", "name": "Bitcoin (Tiempo Real)", "desc": "Criptomoneda en Tiempo Real 24/7", "is_realtime": True},
 }
 
 _sim_portfolio_cache: dict[str, dict] = {}
@@ -1308,7 +1310,7 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
         })
 
     etf_tickers_list = sorted(list(unique_etfs))
-    fetch_tickers = sorted(list((unique_etfs - {"FIJO", "LSX"}) | {"EURUSD=X"}))
+    fetch_tickers = sorted(list((unique_etfs - {"FIJO", "LSX", "BTC-EUR"}) | {"EURUSD=X"}))
 
     # Extended quotes for all ETF proxies and EURUSD currency
     quotes = _fetch_quotes_extended(fetch_tickers)
@@ -1335,6 +1337,29 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
         "proxy_used": None,
         "currency": "EUR",
     }
+
+    # Real-time Bitcoin EUR quote (Coinbase / Kraken 24/7)
+    if "BTC-EUR" in unique_etfs:
+        btc_live = _svc_pc.get("BTC-EUR", {})
+        btc_p = btc_live.get("price") or navs.get("BTC-EUR", 41260.0)
+        btc_prev = btc_live.get("prev_close") or btc_p
+        btc_chg = round(btc_p - btc_prev, 2)
+        btc_chg_pct = btc_live.get("daily_change_pct") if btc_live.get("daily_change_pct") is not None else (round((btc_chg / btc_prev) * 100.0, 2) if btc_prev else 0.0)
+        quotes["BTC-EUR"] = {
+            "ticker": "BTC-EUR",
+            "price": round(btc_p, 2),
+            "regular_price": round(btc_p, 2),
+            "prev_close": round(btc_prev, 2),
+            "change": btc_chg,
+            "change_pct": btc_chg_pct,
+            "regular_change_pct": btc_chg_pct,
+            "official_close_pct": btc_chg_pct,
+            "official_close_price": round(btc_prev, 2),
+            "market_state": "REGULAR",
+            "is_indicative": False,
+            "proxy_used": None,
+            "currency": "EUR",
+        }
 
     # Inyección de activo fijo (cuenta remunerada sin fluctuación intradía)
     fixed_bond_p = 1.0
@@ -1374,7 +1399,7 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
             quotes["FIJO"]["is_indicative"] = False
             quotes["FIJO"]["proxy_used"] = None
             continue
-        if t == "LSX":
+        if t == "LSX" or t == "BTC-EUR":
             continue
 
         q = quotes.get(t, {})
@@ -1489,6 +1514,7 @@ def _fetch_simulated_portfolio_sync(period: str, active: dict, navs: dict, asset
         "ICLN": 0.60,  # Global Clean Energy ~60% USD
         "IAU": 1.00,   # Oro Físico cotizado globalmente en USD (XAU/USD)
         "NVDA": 1.00,  # NVIDIA 100% USD
+        "BTC-EUR": 0.00,  # Bitcoin cotizado directamente en EUR
     }
     portfolio_usd_exposure = sum(etf_weights.get(t, 0.0) * USD_EXPOSURE_WEIGHTS.get(t, 0.70) for t in etf_tickers_list)
 
