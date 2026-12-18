@@ -286,6 +286,16 @@ ASSETS = json.loads(r'''[
     "currency": "EUR",
     "category": "Liquidez / Cuenta Corriente EUR",
     "ter": 0.0
+  },
+  {
+    "isin": "BTC-EUR",
+    "name": "Bitcoin (BTC)",
+    "ticker": "BTC-EUR",
+    "asset_type": "crypto",
+    "currency": "EUR",
+    "morningstar_id": null,
+    "category": "Criptoactivos",
+    "ter": 0.0
   }
 ]''')
 
@@ -5014,5 +5024,53 @@ TRANSACTIONS = json.loads(r'''[
     "date": "2026-12-15",
     "broker": "myinvestor",
     "notes": "Suscripción por Traspaso Interno (desde Polar Capital Healthcare Opps, ref 0232195921594, orden 0232195921594, coste fiscal originario 3.739,24 € de valor 3.911,97 €, fecha valor 14/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "0192#0011",
+    "type": "buy",
+    "shares": 43.973099,
+    "price": 22.74118,
+    "amount": 1000.0,
+    "fees": 0.0,
+    "date": "2026-12-16",
+    "broker": "indexa",
+    "notes": "Aportación extraordinaria (dinero nuevo, fecha operación 17/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "CASH_MYINVESTOR_EUR",
+    "type": "sell",
+    "shares": 1858.07,
+    "price": 1.0,
+    "amount": 1858.07,
+    "fees": 0.0,
+    "date": "2026-12-17",
+    "broker": "myinvestor",
+    "notes": "Retirada total a Coinbase para compra de Bitcoin (1.858,07 € liquidez + 275,27 € dinero nuevo = 2.133,34 €)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "BTC-EUR",
+    "type": "buy",
+    "shares": 0.0443,
+    "price": 42634.763,
+    "amount": 1888.72,
+    "fees": 0.0,
+    "date": "2026-12-17",
+    "broker": "coinbase",
+    "notes": "Compra de BTC-EUR en Coinbase Advanced (17/12/2026, +0,0443 BTC)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "BTC-EUR",
+    "type": "buy",
+    "shares": 0.00570065,
+    "price": 42910.8961,
+    "amount": 244.62,
+    "fees": 0.0,
+    "date": "2026-12-17",
+    "broker": "coinbase",
+    "notes": "Compra de BTC-EUR en Coinbase Advanced (17/12/2026, listado +0,00572 BTC, neto ajustado a saldo real 0,05000065 BTC)"
   }
 ]''')
