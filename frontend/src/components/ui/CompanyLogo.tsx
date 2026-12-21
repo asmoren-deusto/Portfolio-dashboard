@@ -361,22 +361,86 @@ export const CobasLogo: React.FC<{ sizeClasses: string; className?: string; titl
 }) => {
   return (
     <div
-      className={`${sizeClasses} rounded-full bg-[#681421] flex items-center justify-center shrink-0 border border-rose-300/30 shadow-xs overflow-hidden select-none ${className}`}
+      className={`${sizeClasses} rounded-full bg-[#681421] flex items-center justify-center shrink-0 border border-rose-200/35 shadow-xs overflow-hidden select-none ${className}`}
       title={title}
     >
-      <svg viewBox="0 0 32 32" className="w-[96%] h-[96%]" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <text
-          x="15"
-          y="24.8"
-          textAnchor="middle"
-          fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-          fontWeight="700"
-          fontSize="25.5"
-          letterSpacing="-0.5"
+      <svg viewBox="0 0 64 64" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="cobasBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#851C2D" />
+            <stop offset="100%" stopColor="#520D18" />
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="32" fill="url(#cobasBg)" />
+        <circle cx="32" cy="32" r="27" fill="none" stroke="#FFFFFF" strokeOpacity="0.18" strokeWidth="1.2" />
+        {/* High-precision geometric serif "C" monogram centered optically */}
+        <path
+          d="M44.5 22.8c-2.6-3.4-6.9-5.6-12.1-5.6-9.1 0-15.6 6.5-15.6 14.8 0 8.3 6.5 14.8 15.6 14.8 5.4 0 9.8-2.3 12.3-5.9l-4.1-3.1c-1.8 2.4-4.7 3.9-8.1 3.9-6 0-10.2-4.1-10.2-9.7 0-5.6 4.2-9.7 10.2-9.7 3.3 0 6.1 1.4 7.9 3.6l4.1-3.1z"
           fill="#FFFFFF"
-        >
-          C
-        </text>
+        />
+        <rect x="29.5" y="48.5" width="5" height="2" rx="1" fill="#F1C27D" fillOpacity="0.85" />
+      </svg>
+    </div>
+  )
+}
+
+export const StormCapitalLogo: React.FC<{ sizeClasses: string; className?: string; title?: string }> = ({
+  sizeClasses,
+  className = '',
+  title = 'Storm Capital Management',
+}) => {
+  return (
+    <div
+      className={`${sizeClasses} rounded-full flex items-center justify-center shrink-0 border border-amber-500/35 shadow-xs overflow-hidden select-none ${className}`}
+      title={title}
+    >
+      <svg viewBox="0 0 64 64" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="stormBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#1B2A4A" />
+            <stop offset="100%" stopColor="#0D1628" />
+          </linearGradient>
+          <linearGradient id="stormWave" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#F5B942" />
+            <stop offset="100%" stopColor="#D98A1C" />
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="32" fill="url(#stormBg)" />
+        {/* Stylized Nordic storm/wave "S" emblem */}
+        <path
+          d="M42.8 22.4c-1.9-2.8-5.4-4.4-10.3-4.4-6.3 0-11 3.3-11 8.4 0 5.3 4.5 7.4 10.6 8.6 4.7.9 6.6 2 6.6 4.2 0 2.3-2.5 3.8-6.4 3.8-3.6 0-6.6-1.4-8.4-3.7l-3.6 3.5c2.4 3.1 6.7 5 12 5 7 0 11.8-3.5 11.8-8.9 0-5.4-4.2-7.5-10.7-8.8-4.5-.9-6.5-1.9-6.5-4 0-2 2.2-3.4 5.6-3.4 3.1 0 5.6 1.1 7.1 2.9l3.2-3.2z"
+          fill="#FFFFFF"
+        />
+        <path d="M16 47.5 Q24 43 32 47.5 T48 47.5" fill="none" stroke="url(#stormWave)" strokeWidth="3.2" strokeLinecap="round" />
+      </svg>
+    </div>
+  )
+}
+
+export const BitcoinLogo: React.FC<{ sizeClasses: string; className?: string; title?: string }> = ({
+  sizeClasses,
+  className = '',
+  title = 'Bitcoin (BTC)',
+}) => {
+  return (
+    <div
+      className={`${sizeClasses} rounded-full flex items-center justify-center shrink-0 border border-orange-300/40 shadow-xs overflow-hidden select-none ${className}`}
+      title={title}
+    >
+      <svg viewBox="0 0 64 64" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="btcOrange" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FFA93A" />
+            <stop offset="100%" stopColor="#E67A00" />
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="32" fill="url(#btcOrange)" />
+        {/* Official Bitcoin tilted B glyph */}
+        <path
+          fill="#FFFFFF"
+          transform="translate(32 32) rotate(14) translate(-32 -32)"
+          d="M44.3 27.6c.6-4.1-2.5-6.3-6.8-7.8l1.4-5.6-3.4-.8-1.4 5.4c-.9-.2-1.8-.4-2.7-.6l1.4-5.5-3.4-.8-1.4 5.6c-.7-.2-1.5-.3-2.2-.5l0 0-4.7-1.2-.9 3.6s2.5.6 2.5.6c1.4.3 1.6 1.3 1.6 2l-1.6 6.4c.1 0 .2.1.3.1l-.3-.1-2.2 8.9c-.2.4-.6 1-1.6.8 0 0-2.5-.6-2.5-.6l-1.7 3.9 4.4 1.1c.8.2 1.6.4 2.4.6l-1.4 5.7 3.4.8 1.4-5.6c.9.2 1.8.5 2.7.7l-1.4 5.5 3.4.8 1.4-5.6c5.8 1.1 10.2.7 12-4.6 1.5-4.2-.1-6.7-3.1-8.3 2.2-.5 3.9-2 4.3-5zm-7.7 10.8c-1.1 4.2-8.2 1.9-10.5 1.4l1.9-7.5c2.3.6 9.7 1.7 8.6 6.1zm1-10.9c-1 3.9-6.9 1.9-8.9 1.4l1.7-6.8c1.9.5 8.2 1.4 7.2 5.4z"
+        />
       </svg>
     </div>
   )
@@ -531,7 +595,17 @@ export const CompanyLogo: React.FC<CompanyLogoProps> = React.memo(({
   const isCobas =
     Boolean(cleanDomain?.includes('cobas')) ||
     (name || '').toLowerCase().includes('cobas') ||
-    Boolean(isin && isin === 'LU1598719752')
+    Boolean(isin && (isin === 'LU1598719752' || isin === 'LU1372006947'))
+
+  const isStormBond =
+    Boolean(cleanDomain?.includes('stormcapital')) ||
+    (name || '').toLowerCase().includes('storm') ||
+    Boolean(isin && (isin === 'LU0840158819' || isin === 'LU0840158496' || isin === 'LU1915698069'))
+
+  const isBitcoin =
+    Boolean(isin && isin.toUpperCase().startsWith('BTC')) ||
+    Boolean(ticker && ticker.toUpperCase().startsWith('BTC')) ||
+    (name || '').toLowerCase().includes('bitcoin')
 
   const isGroupama =
     Boolean(cleanDomain?.includes('groupama')) ||
@@ -574,6 +648,14 @@ export const CompanyLogo: React.FC<CompanyLogoProps> = React.memo(({
 
   if (isCobas) {
     return <CobasLogo sizeClasses={sizeClasses} className={className} title={`${name} (Cobas)`} />
+  }
+
+  if (isStormBond) {
+    return <StormCapitalLogo sizeClasses={sizeClasses} className={className} title={`${name} (Storm Capital)`} />
+  }
+
+  if (isBitcoin) {
+    return <BitcoinLogo sizeClasses={sizeClasses} className={className} title={`${name} (Bitcoin)`} />
   }
 
   if (isGroupama) {
