@@ -928,30 +928,38 @@ async def _scrape_price_with_date_impl(
             except Exception:
                 pass
 
-        # Map Morningstar date T -> T+1 business day (Indexa settlement date)
-        ms_mapped_date = _map_morningstar_to_indexa_date(ms_date) if ms_date else None
+        # Morningstar and Indexa CSV share the same NAV date (T = T) on Mon-Thu;
+        # on Fridays Morningstar dates Friday's NAV directly while Indexa's CSV
+        # repeats Thursday's value until Sunday/Monday.
+        # Compare dates directly without artificially shifting Morningstar forward to T+1.
+        ms_eff_date = ms_date
 
-        # Compare dates:
-        # If Morningstar has published a new session that Indexa CSV hasn't uploaded yet:
-        if ms_price and ms_price > 0 and ms_mapped_date and (not idx_date or ms_mapped_date > idx_date):
-            price = round(ms_price, 6)
-            price_date = ms_mapped_date
-            logger.info(f"Indexa EPSV: Anticipating NAV via Morningstar: {price} on {price_date} (ahead of Indexa CSV {idx_date})")
-            _save_cached_price(isin, price_date, price, source="morningstar_early")
+        # If Morningstar has published a strictly newer session with a DIFFERENT price than Indexa CSV:
+        if ms_price and ms_price > 0 and ms_eff_date and (not idx_date or ms_eff_date > idx_date):
+            if idx_price and abs(round(ms_price, 3) - round(idx_price, 3)) < 1e-4:
+                # Same NAV carried forward — keep Indexa's date so the date never advances without a real price update
+                price = idx_price
+                price_date = idx_date
+            else:
+                price = round(ms_price, 6)
+                price_date = ms_eff_date
+                logger.info(f"Indexa EPSV: Anticipating NAV via Morningstar: {price} on {price_date} (ahead of Indexa CSV {idx_date})")
+                _save_cached_price(isin, price_date, price, source="morningstar_early")
         elif idx_price and idx_price > 0:
-            if ms_price and ms_price > 0 and ms_mapped_date == idx_date:
+            if ms_price and ms_price > 0 and ms_eff_date == idx_date:
                 price = round(ms_price, 6)
             else:
                 price = idx_price
             price_date = idx_date
         elif ms_price and ms_price > 0:
             price = round(ms_price, 6)
-            price_date = ms_mapped_date or ms_date
+            price_date = ms_eff_date
 
-        # Check if database PriceCache has a newer confirmed NAV
+        # Check if database PriceCache has a newer confirmed NAV (only if its price actually differs)
         db_p, db_d = _get_latest_cached_price(isin)
         if db_p and db_p > 0 and db_d and (not price_date or db_d > price_date):
-            price, price_date = db_p, db_d
+            if not price or abs(round(db_p, 3) - round(price, 3)) >= 1e-4:
+                price, price_date = db_p, db_d
 
     # For other non-standard ISINs (e.g. Kutxabank 0201G), look up DB PriceCache
     is_standard_isin = len(isin) == 12 and isin.isalnum()
@@ -1098,51 +1106,56 @@ async def _fetch_indexa_epsv_official(isin: str, db=None) -> tuple[Optional[floa
                     break
 
         rows = list(reader)
-        for r in reversed(rows):
-            if r and len(r) > col_idx and r[0].strip() and r[col_idx].strip():
-                date_str = r[0].strip()
-                try:
-                    if datetime.strptime(date_str, "%Y-%m-%d").date().weekday() >= 5:
-                        continue
-                except ValueError:
-                    pass
-                val_str = r[col_idx].strip().replace(',', '.')
-                try:
-                    raw_val = float(val_str)
-                    if raw_val > 0:
-                        nav = round(raw_val / 10.0, 4)
-                        # Persist recent history to DB PriceCache
-                        try:
-                            from app.models import PriceCache
-                            from app.database import SessionLocal
-                            own_db = db is None
-                            db_s = SessionLocal() if own_db else db
-                            try:
-                                for sub_r in rows[-30:]:
-                                    if sub_r and len(sub_r) > col_idx and sub_r[0].strip() and sub_r[col_idx].strip():
-                                        s_dt = sub_r[0].strip()
-                                        try:
-                                            if datetime.strptime(s_dt, "%Y-%m-%d").date().weekday() >= 5:
-                                                continue
-                                        except ValueError:
-                                            pass
-                                        s_val = float(sub_r[col_idx].strip().replace(',', '.')) / 10.0
-                                        existing = db_s.query(PriceCache).filter(PriceCache.isin == isin, PriceCache.date == s_dt).first()
-                                        if not existing:
-                                            db_s.add(PriceCache(isin=isin, date=s_dt, price=round(s_val, 4), currency="EUR", source="live_indexa"))
-                                db_s.commit()
-                                latest_entry = db_s.query(PriceCache).filter(PriceCache.isin == isin).order_by(PriceCache.date.desc()).first()
-                                if latest_entry and latest_entry.price > 0 and latest_entry.date > date_str:
-                                    return latest_entry.price, latest_entry.date
-                            finally:
-                                if own_db:
-                                    db_s.close()
-                        except Exception as e:
-                            logger.warning(f"Error persisting Indexa recent points to PriceCache: {e}")
+        # Walk chronologically and keep ONLY rows where the NAV actually changed from the previous row.
+        # Indexa's CSV forward-fills weekends, holidays and unpublished days with the previous day's
+        # exact value, so without this deduplication the NAV date would falsely advance without a price change.
+        effective_points: list[tuple[str, float]] = []
+        last_raw_val: Optional[float] = None
+        for r in rows:
+            if not (r and len(r) > col_idx and r[0].strip() and r[col_idx].strip()):
+                continue
+            date_str = r[0].strip()
+            val_str = r[col_idx].strip().replace(',', '.')
+            try:
+                raw_val = float(val_str)
+            except ValueError:
+                continue
+            if raw_val <= 0:
+                continue
+            nav = round(raw_val / 10.0, 4)
+            if last_raw_val is not None and abs(raw_val - last_raw_val) < 1e-6:
+                continue
+            last_raw_val = raw_val
+            # Map weekend-dated publication rows (e.g. Sunday holding Friday's NAV) back to Friday
+            norm_dt = _normalize_business_date(date_str)
+            if effective_points and effective_points[-1][0] == norm_dt:
+                effective_points[-1] = (norm_dt, nav)
+            else:
+                effective_points.append((norm_dt, nav))
 
-                        return nav, date_str
-                except ValueError:
-                    continue
+        if not effective_points:
+            return None, None
+
+        # Persist recent genuine price updates to DB PriceCache
+        try:
+            from app.models import PriceCache
+            from app.database import SessionLocal
+            own_db = db is None
+            db_s = SessionLocal() if own_db else db
+            try:
+                for s_dt, s_val in effective_points[-30:]:
+                    existing = db_s.query(PriceCache).filter(PriceCache.isin == isin, PriceCache.date == s_dt).first()
+                    if not existing:
+                        db_s.add(PriceCache(isin=isin, date=s_dt, price=s_val, currency="EUR", source="live_indexa"))
+                db_s.commit()
+            finally:
+                if own_db:
+                    db_s.close()
+        except Exception as e:
+            logger.warning(f"Error persisting Indexa recent points to PriceCache: {e}")
+
+        latest_date, latest_nav = effective_points[-1]
+        return latest_nav, latest_date
     except Exception as e:
         logger.warning(f"Error fetching official EPSV price from Indexa Capital: {e}")
     return None, None

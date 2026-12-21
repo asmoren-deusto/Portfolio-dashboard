@@ -199,6 +199,14 @@ def _seed_asier_data():
                 PriceCache.date > "2026-10-26",
             ).delete(synchronize_session=False)
 
+            # Purge shifted/duplicate 2026-12-18 Indexa EPSV entry (same NAV 23.305 as 2026-12-17)
+            db.query(PriceCache).filter(
+                PriceCache.isin == "0192#0011",
+                PriceCache.date == "2026-12-18",
+                PriceCache.price >= 23.30,
+                PriceCache.price <= 23.31,
+            ).delete(synchronize_session=False)
+
             for p_data in PRICES:
                 entry = db.query(PriceCache).filter(
                     PriceCache.isin == p_data["isin"],
