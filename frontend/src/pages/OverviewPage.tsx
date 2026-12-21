@@ -178,7 +178,11 @@ export function OverviewPage() {
   const assetColorMap = useMemo(() => {
     const map: Record<string, string> = {}
     positions.forEach((p, idx) => {
-      map[p.isin] = palette[idx % palette.length]
+      if (p.isin === 'BTC-EUR' || (p.isin || '').toUpperCase().startsWith('BTC')) {
+        map[p.isin] = '#F7931A'
+      } else {
+        map[p.isin] = palette[idx % palette.length]
+      }
     })
     return map
   }, [positions, palette])
