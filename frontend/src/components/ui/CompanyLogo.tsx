@@ -308,19 +308,24 @@ export const ISharesLogo: React.FC<{ sizeClasses: string; className?: string; ti
       className={`${sizeClasses} rounded-full bg-black flex items-center justify-center shrink-0 border border-white/20 shadow-xs overflow-hidden select-none ${className}`}
       title={title}
     >
-      <svg viewBox="0 0 32 32" className="w-[90%] h-[90%]" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <text
-          x="17"
-          y="23.5"
-          textAnchor="middle"
-          fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-          fontWeight="800"
-          fontSize="19"
-          letterSpacing="-0.5"
-        >
-          <tspan fill="#FA3E3E">i</tspan>
-          <tspan fill="#FFFFFF">S</tspan>
-        </text>
+      <svg viewBox="0 0 64 64" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="isharesBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#1A1A1A" />
+            <stop offset="100%" stopColor="#000000" />
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="32" fill="url(#isharesBg)" />
+        {/* Crisp vector "i" with signature iShares crimson dot */}
+        <circle cx="19.5" cy="19.5" r="3.6" fill="#FF3B30" />
+        <rect x="16.5" y="26.5" width="6" height="20.5" rx="1.6" fill="#FFFFFF" />
+        {/* Crisp vector "S" */}
+        <path
+          d="M46.8 23.2c-1.8-2.4-5-3.9-9.2-3.9-5.8 0-9.9 3.1-9.9 7.8 0 4.9 3.9 6.8 9.2 7.9 4.2.8 5.8 1.8 5.8 3.6 0 2-2.2 3.3-5.6 3.3-3.1 0-5.8-1.2-7.4-3.3l-3.4 3.4c2.3 2.9 6.2 4.6 10.9 4.6 6.4 0 10.8-3.2 10.8-8.2 0-5-3.7-6.9-9.4-8.1-4-.8-5.7-1.7-5.7-3.5 0-1.8 1.9-3 5-3 2.7 0 4.9 1 6.3 2.6l2.6-3.2z"
+          fill="#FFFFFF"
+        />
+        {/* Subtle BlackRock amber base accent */}
+        <rect x="16.5" y="50.5" width="31" height="2" rx="1" fill="#F59E0B" fillOpacity="0.85" />
       </svg>
     </div>
   )
