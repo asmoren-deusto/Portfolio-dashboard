@@ -2369,6 +2369,18 @@ PRICES = json.loads(r'''[
     "date": "2026-12-07",
     "price": 23.3049,
     "currency": "EUR"
+  },
+  {
+    "isin": "ES0146309002",
+    "date": "2026-12-15",
+    "price": 216.481574,
+    "currency": "EUR"
+  },
+  {
+    "isin": "LU1372006947",
+    "date": "2026-12-18",
+    "price": 38087.45,
+    "currency": "EUR"
   }
 ]''')
 
@@ -5072,5 +5084,29 @@ TRANSACTIONS = json.loads(r'''[
     "date": "2026-12-17",
     "broker": "coinbase",
     "notes": "Compra de BTC-EUR en Coinbase Advanced (17/12/2026, listado +0,00572 BTC, neto ajustado a saldo real 0,05000065 BTC)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "ES0146309002",
+    "type": "sell",
+    "shares": 9.08573889,
+    "price": 216.481574269,
+    "amount": 1966.9,
+    "fees": 0.0,
+    "date": "2026-12-16",
+    "broker": "myinvestor",
+    "notes": "Reembolso por Traspaso Interno (a Cobas Selection Fund P EUR Acc, ref 0232195921751, orden 0232195921751, fecha valor 15/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "LU1372006947",
+    "type": "buy",
+    "shares": 0.05164,
+    "price": 38087.45,
+    "amount": 1966.9,
+    "fees": 0.0,
+    "date": "2026-12-21",
+    "broker": "myinvestor",
+    "notes": "Suscripción por Traspaso Interno (desde Horos Value Internacional FI, ref 0232195921751, orden 0232195921751, coste fiscal originario 1.747,82 € de valor 1.966,90 €, fecha valor 18/12/2026)"
   }
 ]''')
