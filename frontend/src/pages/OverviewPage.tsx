@@ -1727,7 +1727,7 @@ export function OverviewPage() {
       {/* Posiciones en Cartera (Full Width with 2 Parallel Columns) */}
       <div style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto none auto 500px' }}>
         <Card className="w-full" delay={0.3} loading={isRefreshingPrices}>
-        <CardHeader className="flex-wrap gap-2 py-2.5">
+        <CardHeader className="flex-wrap gap-2 py-3">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
               <Layers className="w-4 h-4" />
@@ -1860,7 +1860,7 @@ export function OverviewPage() {
                                 : 'hover:bg-slate-50/80 dark:hover:bg-[#2a2d2e]/60'
                             )}
                           >
-                            <td className="py-1.5 pl-3 pr-1 text-center relative">
+                            <td className="py-2 pl-3 pr-1 text-center relative">
                               <span
                                 aria-hidden="true"
                                 className={cn(
@@ -1878,7 +1878,7 @@ export function OverviewPage() {
                                 />
                               </div>
                             </td>
-                            <td className="py-1.5 px-2.5">
+                            <td className="py-2 px-2.5">
                               <div className="flex items-center gap-2">
                                 <CompanyLogo
                                   isin={p.isin}
@@ -1899,7 +1899,7 @@ export function OverviewPage() {
                                 </div>
                               </div>
                             </td>
-                            <td className="py-1.5 px-2 text-right">
+                            <td className="py-2 px-2 text-right">
                               <div className="font-mono font-bold text-slate-900 dark:text-white text-[13px] sm:text-[14px] leading-tight whitespace-nowrap">
                                 {p.current_price ? fmt.price(p.current_price, p.currency) : '—'}
                               </div>
@@ -1924,7 +1924,7 @@ export function OverviewPage() {
                                 })()}
                               </div>
                             </td>
-                            <td className="py-1.5 px-2 text-right">
+                            <td className="py-2 px-2 text-right">
                               <div className="flex flex-col items-end">
                                 {p.daily_change_pct !== null && p.daily_change_pct !== undefined ? (
                                   <span
@@ -1957,7 +1957,7 @@ export function OverviewPage() {
                                 </span>
                               </div>
                             </td>
-                            <td data-private className="py-1.5 px-2 text-right">
+                            <td data-private className="py-2 px-2 text-right">
                               <div className="flex flex-col items-end">
                                 <span className="font-mono font-bold text-slate-900 dark:text-white text-[14px] leading-tight">
                                   {fmt.currency(p.current_value)}
@@ -1970,7 +1970,7 @@ export function OverviewPage() {
                                 </span>
                               </div>
                             </td>
-                            <td data-private className="py-1.5 px-2 text-right">
+                            <td data-private className="py-2 px-2 text-right">
                               <div className="flex flex-col items-end">
                                 <span className={cn(
                                   'font-mono font-bold text-[13px] sm:text-[14px] tabular-nums leading-tight',
@@ -1986,7 +1986,7 @@ export function OverviewPage() {
                               </div>
                             </td>
 
-                            <td className="py-1.5 pr-3 pl-1.5 text-right">
+                            <td className="py-2 pr-3 pl-1.5 text-right">
                               <div className="flex items-center justify-end gap-1.5">
                                 <MiniDonut value={p.weight} size={22} strokeWidth={3} color={assetColor} active={isRowHovered} />
                                 <span
@@ -2057,7 +2057,7 @@ export function OverviewPage() {
                                   : 'hover:bg-slate-50/80 dark:hover:bg-[#2a2d2e]/60'
                               )}
                             >
-                              <td className="py-1.5 pl-3 pr-1 text-center relative">
+                              <td className="py-2 pl-3 pr-1 text-center relative">
                                 <span
                                   aria-hidden="true"
                                   className={cn(
@@ -2075,7 +2075,7 @@ export function OverviewPage() {
                                   />
                                 </div>
                               </td>
-                              <td className="py-1.5 px-2.5">
+                              <td className="py-2 px-2.5">
                                 <div className="flex items-center gap-2">
                                   <CompanyLogo
                                     isin={p.isin}
@@ -2096,7 +2096,7 @@ export function OverviewPage() {
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-1.5 px-2 text-right">
+                              <td className="py-2 px-2 text-right">
                                 <div className="font-mono font-bold text-slate-900 dark:text-white text-[13px] sm:text-[14px] leading-tight whitespace-nowrap">
                                   {p.current_price ? fmt.price(p.current_price, p.currency) : '—'}
                                 </div>
@@ -2121,7 +2121,7 @@ export function OverviewPage() {
                                   })()}
                                 </div>
                               </td>
-                              <td className="py-1.5 px-2 text-right">
+                              <td className="py-2 px-2 text-right">
                                 <div className="flex flex-col items-end">
                                   {p.daily_change_pct !== null && p.daily_change_pct !== undefined ? (
                                     <span
@@ -2154,7 +2154,7 @@ export function OverviewPage() {
                                   </span>
                                 </div>
                               </td>
-                              <td data-private className="py-1.5 px-2 text-right">
+                              <td data-private className="py-2 px-2 text-right">
                                 <div className="flex flex-col items-end">
                                   <span className="font-mono font-bold text-slate-900 dark:text-white text-[14px] leading-tight">
                                     {fmt.currency(p.current_value)}
@@ -2167,7 +2167,7 @@ export function OverviewPage() {
                                   </span>
                                 </div>
                               </td>
-                              <td data-private className="py-1.5 px-2 text-right">
+                              <td data-private className="py-2 px-2 text-right">
                                 <div className="flex flex-col items-end">
                                   <span className={cn(
                                     'font-mono font-bold text-[13px] sm:text-[14px] tabular-nums leading-tight',
@@ -2183,7 +2183,7 @@ export function OverviewPage() {
                                 </div>
                               </td>
 
-                              <td className="py-1.5 pr-3 pl-1.5 text-right">
+                              <td className="py-2 pr-3 pl-1.5 text-right">
                                 <div className="flex items-center justify-end gap-1.5">
                                   <MiniDonut value={p.weight} size={22} strokeWidth={3} color={assetColor} active={isRowHovered} />
                                   <span
