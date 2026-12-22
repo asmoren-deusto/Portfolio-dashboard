@@ -2381,6 +2381,24 @@ PRICES = json.loads(r'''[
     "date": "2026-12-18",
     "price": 38087.45,
     "currency": "EUR"
+  },
+  {
+    "isin": "ES0146309002",
+    "date": "2026-12-16",
+    "price": 215.608837,
+    "currency": "EUR"
+  },
+  {
+    "isin": "ES0146309002",
+    "date": "2026-12-21",
+    "price": 219.374145,
+    "currency": "EUR"
+  },
+  {
+    "isin": "LU1372006947",
+    "date": "2026-12-21",
+    "price": 38446.76,
+    "currency": "EUR"
   }
 ]''')
 
@@ -5108,5 +5126,41 @@ TRANSACTIONS = json.loads(r'''[
     "date": "2026-12-21",
     "broker": "myinvestor",
     "notes": "Suscripción por Traspaso Interno (desde Horos Value Internacional FI, ref 0232195921751, orden 0232195921751, coste fiscal originario 1.747,82 € de valor 1.966,90 €, fecha valor 18/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "ES0146309002",
+    "type": "sell",
+    "shares": 4.58392409,
+    "price": 215.608837233,
+    "amount": 988.33,
+    "fees": 0.0,
+    "date": "2026-12-17",
+    "broker": "myinvestor",
+    "notes": "Reembolso por Traspaso Interno (a Cobas Selection Fund P EUR Acc, ref 0232196691320, orden 0232196691320, fecha valor 16/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "LU1372006947",
+    "type": "buy",
+    "shares": 0.0257,
+    "price": 38446.76,
+    "amount": 988.33,
+    "fees": 0.0,
+    "date": "2026-12-22",
+    "broker": "myinvestor",
+    "notes": "Suscripción por Traspaso Interno (desde Horos Value Internacional FI, ref 0232196691320, orden 0232196691320, coste fiscal originario 881,81 € de valor 988,33 €, fecha valor 21/12/2026)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "ES0146309002",
+    "type": "sell",
+    "shares": 5.23027679,
+    "price": 219.374144915,
+    "amount": 1147.39,
+    "fees": 0.0,
+    "date": "2026-12-21",
+    "broker": "myinvestor",
+    "notes": "Venta/Reembolso I.I.C. Horos Value Internacional FI - Retirada a efectivo (ref 164107099/1, fecha valor 21/12/2026, retención destino 40,71 €, líquido neto 1.106,68 €)"
   }
 ]''')
