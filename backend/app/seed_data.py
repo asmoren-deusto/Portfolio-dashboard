@@ -5162,5 +5162,17 @@ TRANSACTIONS = json.loads(r'''[
     "date": "2026-12-21",
     "broker": "myinvestor",
     "notes": "Venta/Reembolso I.I.C. Horos Value Internacional FI - Retirada a efectivo (ref 164107099/1, fecha valor 21/12/2026, retención destino 40,71 €, líquido neto 1.106,68 €)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "CASH_MYINVESTOR_EUR",
+    "type": "buy",
+    "shares": 1106.68,
+    "price": 1.0,
+    "amount": 1106.68,
+    "fees": 0.0,
+    "date": "2026-12-21",
+    "broker": "myinvestor",
+    "notes": "Liquidez pendiente en MyInvestor tras reembolso Horos Value Internacional FI (ref 164107099/1, líquido neto tras retención 40,71 €)"
   }
 ]''')
