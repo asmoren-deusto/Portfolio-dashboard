@@ -263,69 +263,63 @@ export function GlowSplineChart({
     })
   }, [data, chartMode])
 
-  // Build proportional X-axis month segments aligned 1:1 with chartData points
+  // Build exact Recharts point-scale X-axis month segments (0 .. N-1) so ReferenceArea, ReferenceLine and HTML cells lock to 0.0px
   const monthSegments = useMemo(() => {
-    if (!chartData.length) return []
-    const totalPts = chartData.length
-    const segs: Array<{
+    if (chartData.length < 2) return []
+    const maxIdx = chartData.length - 1
+    const rawSegs: Array<{
       ym: string
       year: number
       monthIdx: number
       shortLabel: string
       fullLabel: string
-      firstDate: string
-      lastDate: string
-      count: number
-      sharePct: number
-      returnPct: number
-      pnlEur: number
-      inflowEur: number
-      active: boolean
+      startIdx: number
     }> = []
 
-    for (const pt of chartData) {
-      const last = segs[segs.length - 1]
-      if (last && last.ym === pt.ym) {
-        last.lastDate = pt.date
-        last.count += 1
-      } else {
+    chartData.forEach((pt, idx) => {
+      const last = rawSegs[rawSegs.length - 1]
+      if (!last || last.ym !== pt.ym) {
         const year = parseInt(pt.ym.slice(0, 4), 10)
         const monthIdx = parseInt(pt.ym.slice(5, 7), 10) - 1
-        const official = officialMonthStats[pt.ym]
-        segs.push({
+        rawSegs.push({
           ym: pt.ym,
           year,
           monthIdx,
           shortLabel: SHORT_MONTHS_ES[monthIdx] || pt.ym,
           fullLabel: `${FULL_MONTHS_ES[monthIdx] || pt.ym} ${year}`,
-          firstDate: pt.date,
-          lastDate: pt.date,
-          count: 1,
-          sharePct: 0,
-          returnPct: official?.returnPct ?? 0,
-          pnlEur: official?.pnlEur ?? 0,
-          inflowEur: official?.inflowEur ?? 0,
-          active: official?.active ?? true,
+          startIdx: idx,
         })
       }
-    }
+    })
 
-    for (const s of segs) {
-      s.sharePct = (s.count / totalPts) * 100
-    }
-    return segs
+    return rawSegs.map((s, k) => {
+      const endIdx = k < rawSegs.length - 1 ? rawSegs[k + 1].startIdx : maxIdx
+      const leftPct = (s.startIdx / maxIdx) * 100
+      const widthPct = ((endIdx - s.startIdx) / maxIdx) * 100
+      const official = officialMonthStats[s.ym]
+      return {
+        ...s,
+        endIdx,
+        x1Date: chartData[s.startIdx].date,
+        x2Date: chartData[endIdx].date,
+        leftPct,
+        widthPct,
+        sharePct: widthPct,
+        returnPct: official?.returnPct ?? 0,
+        pnlEur: official?.pnlEur ?? 0,
+        inflowEur: official?.inflowEur ?? 0,
+        active: official?.active ?? true,
+      }
+    })
   }, [chartData, officialMonthStats])
 
   const showIntegratedRibbon = monthSegments.length >= 2
   const visiblePillCount = useMemo(
-    () => monthSegments.filter((s) => s.sharePct >= 4.0).length,
+    () => monthSegments.filter((s) => s.sharePct >= 4.2).length,
     [monthSegments]
   )
-  const isInlinePill = visiblePillCount <= 7
-  const spansMultipleYears = useMemo(() => {
-    const yrs = new Set(monthSegments.filter((s) => s.sharePct >= 4.0).map((s) => s.year))
-    return yrs.size > 1
-  }, [monthSegments])
+  const isDenseMultiYear = visiblePillCount > 13
+  const isWidePeriod = visiblePillCount <= 7
 
   const hoveredSeg = useMemo(
     () => (hoveredYm ? monthSegments.find((s) => s.ym === hoveredYm) ?? null : null),
@@ -412,9 +406,9 @@ export function GlowSplineChart({
             data={chartData}
             margin={{
               top: 10,
-              right: 8,
-              left: showIntegratedRibbon ? 2 : -16,
-              bottom: showIntegratedRibbon ? 31 : 0,
+              right: showIntegratedRibbon ? 0 : 12,
+              left: showIntegratedRibbon ? 0 : -16,
+              bottom: showIntegratedRibbon ? 29 : 0,
             }}
             onMouseMove={(state: any) => {
               const date = state?.activeLabel as string | undefined
@@ -454,7 +448,7 @@ export function GlowSplineChart({
               monthSegments.slice(1).map((seg) => (
                 <ReferenceLine
                   key={`mdiv-${seg.ym}`}
-                  x={seg.firstDate}
+                  x={seg.x1Date}
                   stroke={isDark ? 'rgba(255,255,255,0.055)' : 'rgba(15,23,42,0.055)'}
                   strokeDasharray="2 3"
                 />
@@ -463,8 +457,8 @@ export function GlowSplineChart({
             {/* Highlighted vertical slice on the curve when hovering a month pill */}
             {showIntegratedRibbon && hoveredSeg && (
               <ReferenceArea
-                x1={hoveredSeg.firstDate}
-                x2={hoveredSeg.lastDate}
+                x1={hoveredSeg.x1Date}
+                x2={hoveredSeg.x2Date}
                 fill={hoveredSeg.returnPct >= 0 ? '#10b981' : '#f43f5e'}
                 fillOpacity={isDark ? 0.09 : 0.065}
                 strokeOpacity={0}
@@ -474,6 +468,7 @@ export function GlowSplineChart({
             <XAxis
               dataKey="date"
               hide={showIntegratedRibbon}
+              padding={{ left: 0, right: 0 }}
               tickFormatter={formatDateShort}
               tickLine={false}
               axisLine={{ stroke: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }}
@@ -529,15 +524,13 @@ export function GlowSplineChart({
         {/* Integrated Single-Row Monthly Return Ribbon on the Chart's X-Axis */}
         {showIntegratedRibbon && (
           <div
-            className="absolute bottom-0 flex items-stretch border-t border-slate-200/70 dark:border-white/[0.08]"
-            style={{ left: 2, right: 78, height: 30 }}
+            className="absolute bottom-0 border-t border-slate-200/70 dark:border-white/[0.08]"
+            style={{ left: 0, right: 70, height: 29 }}
           >
-            {monthSegments.map((seg, idx) => {
-              const isStub = seg.sharePct < 4.0
+            {monthSegments.map((seg) => {
+              const isStub = seg.sharePct < 4.2
               const isHighlighted = hoveredYm === seg.ym || cursorYm === seg.ym
-              const showYearTag =
-                spansMultipleYears && (seg.monthIdx === 0 || idx === 0 || (idx === 1 && monthSegments[0].sharePct < 4.0))
-              const labelText = showYearTag ? `${seg.shortLabel}'${String(seg.year).slice(2)}` : seg.shortLabel
+              const labelText = isDenseMultiYear ? seg.shortLabel.slice(0, 1) : seg.shortLabel
 
               if (isStub) {
                 return (
@@ -545,9 +538,9 @@ export function GlowSplineChart({
                     key={seg.ym}
                     onMouseEnter={() => setHoveredYm(seg.ym)}
                     onMouseLeave={() => setHoveredYm(null)}
-                    style={{ flex: `${seg.count} 0 0%` }}
+                    style={{ left: `${seg.leftPct}%`, width: `${seg.widthPct}%` }}
                     title={`${seg.fullLabel}: ${seg.active ? fmtMonthPct(seg.returnPct, 2) : 'Sin actividad'}`}
-                    className="h-full bg-slate-100/30 dark:bg-white/[0.015] hover:bg-slate-200/50 dark:hover:bg-white/[0.05] transition-colors cursor-default min-w-0"
+                    className="absolute top-0 bottom-0 bg-slate-100/30 dark:bg-white/[0.015] hover:bg-slate-200/50 dark:hover:bg-white/[0.05] transition-colors cursor-default"
                   />
                 )
               }
@@ -557,24 +550,22 @@ export function GlowSplineChart({
                   key={seg.ym}
                   onMouseEnter={() => setHoveredYm(seg.ym)}
                   onMouseLeave={() => setHoveredYm(null)}
-                  style={{ flex: `${seg.count} 0 0%` }}
+                  style={{ left: `${seg.leftPct}%`, width: `${seg.widthPct}%` }}
                   title={
                     seg.active
                       ? `${seg.fullLabel}: ${fmtMonthPct(seg.returnPct, 2)} (${seg.pnlEur >= 0 ? '+' : ''}${fmt.currency(seg.pnlEur)})`
                       : `${seg.fullLabel}: Sin actividad`
                   }
                   className={cn(
-                    'h-full px-0.5 flex items-center justify-center transition-colors duration-150 cursor-default min-w-0 overflow-hidden',
-                    isInlinePill ? 'flex-row gap-1.5' : 'flex-col gap-[1px]',
+                    'absolute top-0 bottom-0 flex flex-row items-center transition-colors duration-150 cursor-default overflow-hidden',
+                    isWidePeriod ? 'justify-center gap-2 px-2' : 'justify-between px-1 sm:px-1.5 gap-0.5',
                     getPillTone(seg.returnPct, seg.active, isHighlighted)
                   )}
                 >
                   <span
                     className={cn(
-                      'font-sans font-bold uppercase tracking-wider leading-none truncate',
-                      isInlinePill
-                        ? 'text-[9.5px] text-slate-600 dark:text-slate-300'
-                        : 'text-[8px] text-slate-500 dark:text-slate-400'
+                      'font-sans font-bold uppercase leading-none text-slate-500 dark:text-slate-400 shrink-0',
+                      isWidePeriod ? 'text-[10px] tracking-wider' : 'text-[8.5px] tracking-tight'
                     )}
                   >
                     {labelText}
@@ -582,7 +573,11 @@ export function GlowSplineChart({
                   <span
                     className={cn(
                       'font-mono font-extrabold leading-none tracking-tighter whitespace-nowrap',
-                      isInlinePill ? 'text-[10.5px]' : 'text-[9.5px]'
+                      isWidePeriod
+                        ? 'text-[12px]'
+                        : isDenseMultiYear
+                          ? 'text-[10px]'
+                          : 'text-[11px] sm:text-[11.5px]'
                     )}
                   >
                     {seg.active ? fmtMonthPct(seg.returnPct, 1) : '—'}
