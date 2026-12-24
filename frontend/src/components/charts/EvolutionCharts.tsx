@@ -13,9 +13,12 @@ import {
   CartesianGrid,
   Cell,
   ComposedChart,
+  ReferenceLine,
+  ReferenceArea,
 } from 'recharts'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { PricePoint } from '@/lib/mockData'
+import { usePerformance } from '@/api/queries'
 import { fmt, cn } from '@/lib/utils'
 import { useAppStore } from '@/store/appStore'
 import {
@@ -141,8 +144,21 @@ function formatDateFull(dateStr: string): string {
   }
 }
 
+const SHORT_MONTHS_ES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
+const FULL_MONTHS_ES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+]
+
+function fmtMonthPct(val: number, decimals = 1): string {
+  const eps = 0.5 * Math.pow(10, -decimals)
+  const norm = Math.abs(val) < eps ? 0 : val
+  const sign = norm > 0 ? '+' : ''
+  return `${sign}${norm.toFixed(decimals)}%`
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
-// 1. GLOW SPLINE CHART (Curva Neta con Halo y Plusvalía Sombreada)
+// 1. GLOW SPLINE CHART (Curva Neta con Halo + Fila Única Mensual Integrada)
 // ─────────────────────────────────────────────────────────────────────────────
 export function GlowSplineChart({
   data,
@@ -157,11 +173,74 @@ export function GlowSplineChart({
 }) {
   const { theme } = useAppStore()
   const isDark = theme === 'dark'
+  const [hoveredYm, setHoveredYm] = useState<string | null>(null)
+  const [cursorYm, setCursorYm] = useState<string | null>(null)
+
+  // Use cached 2y series so edge months always display their exact official full-month TWR
+  const { data: fullHistory = [] } = usePerformance('2y', '2025-01-01')
+
+  const officialMonthStats = useMemo(() => {
+    const src = fullHistory.length >= data.length ? fullHistory : data
+    const map: Record<string, { returnPct: number; pnlEur: number; inflowEur: number; active: boolean }> = {}
+    if (!src || src.length < 2) return map
+
+    const sorted = [...src]
+      .filter((p) => p && p.date && typeof p.value === 'number')
+      .sort((a, b) => a.date.localeCompare(b.date))
+
+    const buckets: Record<string, { factor: number; pnlEur: number; inflowEur: number; active: boolean }> = {}
+    let firstActiveYm: string | null = null
+
+    for (let i = 1; i < sorted.length; i++) {
+      const prev = sorted[i - 1]
+      const cur = sorted[i]
+      const prevVal = prev.value
+      const curVal = cur.value
+      const prevInv = prev.invested ?? prevVal
+      const curInv = cur.invested ?? curVal
+      const netInflow = cur.net_inflow !== undefined && cur.net_inflow !== null ? cur.net_inflow : curInv - prevInv
+
+      if (prevVal > 0) {
+        let r =
+          cur.daily_return !== undefined && cur.daily_return !== null
+            ? cur.daily_return / 100
+            : (curVal - netInflow - prevVal) / prevVal
+        r = Math.max(-0.25, Math.min(0.25, r))
+        const dayPnl = curVal - prevVal - netInflow
+        const ym = cur.date.slice(0, 7)
+
+        if (!firstActiveYm && (Math.abs(r) > 0.00005 || Math.abs(dayPnl) > 0.05 || Math.abs(netInflow) > 0.05)) {
+          firstActiveYm = ym
+        }
+
+        const isActive = Boolean(firstActiveYm && ym >= firstActiveYm)
+        if (!buckets[ym]) {
+          buckets[ym] = { factor: 1.0, pnlEur: 0, inflowEur: 0, active: isActive }
+        }
+        if (isActive) {
+          buckets[ym].active = true
+          buckets[ym].factor *= 1.0 + r
+          buckets[ym].pnlEur += dayPnl
+          buckets[ym].inflowEur += netInflow
+        }
+      }
+    }
+
+    for (const [ym, b] of Object.entries(buckets)) {
+      const rawPct = (b.factor - 1.0) * 100
+      map[ym] = {
+        returnPct: Math.abs(rawPct) < 0.005 ? 0 : Number(rawPct.toFixed(2)),
+        pnlEur: Math.round(b.pnlEur * 100) / 100,
+        inflowEur: Math.round(b.inflowEur * 100) / 100,
+        active: b.active,
+      }
+    }
+    return map
+  }, [fullHistory, data])
 
   const chartData = useMemo(() => {
     if (!data || !data.length) return []
     const firstVal = data[0].value || 1
-    const firstInv = data[0].invested || firstVal
 
     return data.map((pt) => {
       const val = pt.value || 0
@@ -172,6 +251,7 @@ export function GlowSplineChart({
 
       return {
         date: pt.date,
+        ym: pt.date.slice(0, 7),
         value: val,
         invested: inv,
         pnl,
@@ -183,15 +263,166 @@ export function GlowSplineChart({
     })
   }, [data, chartMode])
 
-  const latest = chartData[chartData.length - 1]
-  const first = chartData[0]
-  const isPositive = (latest?.pnl ?? 0) >= 0
+  // Build proportional X-axis month segments aligned 1:1 with chartData points
+  const monthSegments = useMemo(() => {
+    if (!chartData.length) return []
+    const totalPts = chartData.length
+    const segs: Array<{
+      ym: string
+      year: number
+      monthIdx: number
+      shortLabel: string
+      fullLabel: string
+      firstDate: string
+      lastDate: string
+      count: number
+      sharePct: number
+      returnPct: number
+      pnlEur: number
+      inflowEur: number
+      active: boolean
+    }> = []
+
+    for (const pt of chartData) {
+      const last = segs[segs.length - 1]
+      if (last && last.ym === pt.ym) {
+        last.lastDate = pt.date
+        last.count += 1
+      } else {
+        const year = parseInt(pt.ym.slice(0, 4), 10)
+        const monthIdx = parseInt(pt.ym.slice(5, 7), 10) - 1
+        const official = officialMonthStats[pt.ym]
+        segs.push({
+          ym: pt.ym,
+          year,
+          monthIdx,
+          shortLabel: SHORT_MONTHS_ES[monthIdx] || pt.ym,
+          fullLabel: `${FULL_MONTHS_ES[monthIdx] || pt.ym} ${year}`,
+          firstDate: pt.date,
+          lastDate: pt.date,
+          count: 1,
+          sharePct: 0,
+          returnPct: official?.returnPct ?? 0,
+          pnlEur: official?.pnlEur ?? 0,
+          inflowEur: official?.inflowEur ?? 0,
+          active: official?.active ?? true,
+        })
+      }
+    }
+
+    for (const s of segs) {
+      s.sharePct = (s.count / totalPts) * 100
+    }
+    return segs
+  }, [chartData, officialMonthStats])
+
+  const showIntegratedRibbon = monthSegments.length >= 2
+  const visiblePillCount = useMemo(
+    () => monthSegments.filter((s) => s.sharePct >= 4.0).length,
+    [monthSegments]
+  )
+  const isInlinePill = visiblePillCount <= 7
+  const spansMultipleYears = useMemo(() => {
+    const yrs = new Set(monthSegments.filter((s) => s.sharePct >= 4.0).map((s) => s.year))
+    return yrs.size > 1
+  }, [monthSegments])
+
+  const hoveredSeg = useMemo(
+    () => (hoveredYm ? monthSegments.find((s) => s.ym === hoveredYm) ?? null : null),
+    [hoveredYm, monthSegments]
+  )
+
+  const getPillTone = (val: number, active: boolean, isHighlighted: boolean) => {
+    if (!active) {
+      return 'bg-slate-100/50 dark:bg-white/[0.02] text-slate-400 dark:text-slate-600 border-slate-200/40 dark:border-white/[0.04]'
+    }
+    if (Math.abs(val) < 0.05) {
+      return cn(
+        'bg-slate-100/90 dark:bg-white/[0.045] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08]',
+        isHighlighted && 'ring-1 ring-slate-400/50'
+      )
+    }
+    if (val >= 2.0) {
+      return cn(
+        'bg-emerald-500/16 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+        isHighlighted && 'ring-1 ring-emerald-500/60 brightness-105'
+      )
+    }
+    if (val > 0) {
+      return cn(
+        'bg-emerald-500/9 dark:bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/18',
+        isHighlighted && 'ring-1 ring-emerald-500/50'
+      )
+    }
+    if (val <= -2.0) {
+      return cn(
+        'bg-rose-500/16 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/30',
+        isHighlighted && 'ring-1 ring-rose-500/60 brightness-105'
+      )
+    }
+    return cn(
+      'bg-rose-500/9 dark:bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/18',
+      isHighlighted && 'ring-1 ring-rose-500/50'
+    )
+  }
 
   return (
     <div className="w-full flex flex-col">
-      <div style={{ height }} className="w-full relative">
+      <div style={{ height }} className="w-full relative select-none">
+        {/* Floating Month Detail Pill inside top-left of chart when hovering a month pill */}
+        <AnimatePresence>
+          {hoveredSeg && hoveredSeg.active && (
+            <motion.div
+              initial={{ opacity: 0, y: -3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.12 }}
+              className="pointer-events-none absolute top-1.5 left-1.5 z-20 flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-[#1c1c1f]/95 backdrop-blur-md border border-slate-200/90 dark:border-white/12 shadow-md text-[11px]"
+            >
+              <span className="font-bold text-slate-800 dark:text-slate-100">
+                {hoveredSeg.fullLabel}
+              </span>
+              <span
+                className={cn(
+                  'font-mono font-extrabold px-1.5 py-0.2 rounded',
+                  hoveredSeg.returnPct >= 0
+                    ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                )}
+              >
+                {fmtMonthPct(hoveredSeg.returnPct, 2)}
+              </span>
+              <span
+                className={cn(
+                  'font-mono font-bold',
+                  hoveredSeg.pnlEur >= 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                )}
+              >
+                {hoveredSeg.pnlEur >= 0 ? '+' : ''}
+                {fmt.currency(hoveredSeg.pnlEur)}
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData} margin={{ top: 12, right: 12, left: -16, bottom: 0 }}>
+          <AreaChart
+            data={chartData}
+            margin={{
+              top: 10,
+              right: 8,
+              left: showIntegratedRibbon ? 2 : -16,
+              bottom: showIntegratedRibbon ? 31 : 0,
+            }}
+            onMouseMove={(state: any) => {
+              const date = state?.activeLabel as string | undefined
+              const ym = date ? date.slice(0, 7) : null
+              if (ym !== cursorYm) setCursorYm(ym)
+            }}
+            onMouseLeave={() => setCursorYm(null)}
+          >
             <defs>
               {/* Vibrant glowing gradient for market value */}
               <linearGradient id="glowAreaGradient" x1="0" y1="0" x2="0" y2="1">
@@ -218,8 +449,31 @@ export function GlowSplineChart({
               vertical={false}
             />
 
+            {/* Subtle vertical month-boundary dividers connecting the curve to the monthly pills */}
+            {showIntegratedRibbon &&
+              monthSegments.slice(1).map((seg) => (
+                <ReferenceLine
+                  key={`mdiv-${seg.ym}`}
+                  x={seg.firstDate}
+                  stroke={isDark ? 'rgba(255,255,255,0.055)' : 'rgba(15,23,42,0.055)'}
+                  strokeDasharray="2 3"
+                />
+              ))}
+
+            {/* Highlighted vertical slice on the curve when hovering a month pill */}
+            {showIntegratedRibbon && hoveredSeg && (
+              <ReferenceArea
+                x1={hoveredSeg.firstDate}
+                x2={hoveredSeg.lastDate}
+                fill={hoveredSeg.returnPct >= 0 ? '#10b981' : '#f43f5e'}
+                fillOpacity={isDark ? 0.09 : 0.065}
+                strokeOpacity={0}
+              />
+            )}
+
             <XAxis
               dataKey="date"
+              hide={showIntegratedRibbon}
               tickFormatter={formatDateShort}
               tickLine={false}
               axisLine={{ stroke: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }}
@@ -271,6 +525,73 @@ export function GlowSplineChart({
             />
           </AreaChart>
         </ResponsiveContainer>
+
+        {/* Integrated Single-Row Monthly Return Ribbon on the Chart's X-Axis */}
+        {showIntegratedRibbon && (
+          <div
+            className="absolute bottom-0 flex items-stretch gap-[2px] pt-[2px] border-t border-slate-200/70 dark:border-white/[0.08]"
+            style={{ left: 2, right: 78, height: 30 }}
+          >
+            {monthSegments.map((seg, idx) => {
+              const isStub = seg.sharePct < 4.0
+              const isHighlighted = hoveredYm === seg.ym || cursorYm === seg.ym
+              const showYearTag =
+                spansMultipleYears && (seg.monthIdx === 0 || idx === 0 || (idx === 1 && monthSegments[0].sharePct < 4.0))
+              const labelText = showYearTag ? `${seg.shortLabel}'${String(seg.year).slice(2)}` : seg.shortLabel
+
+              if (isStub) {
+                return (
+                  <div
+                    key={seg.ym}
+                    onMouseEnter={() => setHoveredYm(seg.ym)}
+                    onMouseLeave={() => setHoveredYm(null)}
+                    style={{ flex: `${seg.count} 0 0%` }}
+                    title={`${seg.fullLabel}: ${seg.active ? fmtMonthPct(seg.returnPct, 2) : 'Sin actividad'}`}
+                    className="h-full rounded-[5px] bg-slate-100/40 dark:bg-white/[0.02] border border-transparent hover:border-slate-300/60 dark:hover:border-white/15 transition-colors cursor-default min-w-0"
+                  />
+                )
+              }
+
+              return (
+                <div
+                  key={seg.ym}
+                  onMouseEnter={() => setHoveredYm(seg.ym)}
+                  onMouseLeave={() => setHoveredYm(null)}
+                  style={{ flex: `${seg.count} 0 0%` }}
+                  title={
+                    seg.active
+                      ? `${seg.fullLabel}: ${fmtMonthPct(seg.returnPct, 2)} (${seg.pnlEur >= 0 ? '+' : ''}${fmt.currency(seg.pnlEur)})`
+                      : `${seg.fullLabel}: Sin actividad`
+                  }
+                  className={cn(
+                    'h-full rounded-[6px] border px-0.5 flex items-center justify-center transition-all duration-150 cursor-default min-w-0 overflow-hidden',
+                    isInlinePill ? 'flex-row gap-1.5' : 'flex-col gap-[1px]',
+                    getPillTone(seg.returnPct, seg.active, isHighlighted)
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'font-sans font-bold uppercase tracking-wider leading-none truncate',
+                      isInlinePill
+                        ? 'text-[9.5px] text-slate-600 dark:text-slate-300'
+                        : 'text-[8px] text-slate-500 dark:text-slate-400'
+                    )}
+                  >
+                    {labelText}
+                  </span>
+                  <span
+                    className={cn(
+                      'font-mono font-extrabold leading-none tracking-tighter whitespace-nowrap',
+                      isInlinePill ? 'text-[10.5px]' : 'text-[9.5px]'
+                    )}
+                  >
+                    {seg.active ? fmtMonthPct(seg.returnPct, 1) : '—'}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )
