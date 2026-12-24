@@ -142,7 +142,7 @@ export function OverviewPage() {
   const { data: positions = [], isLoading: positionsLoading, isFetching: positionsFetching } = usePositions()
 
   const assetColorMap = useMemo(() => getAssetColorMap(positions, theme), [positions, theme])
-  const [positionsSortBy, setPositionsSortBy] = useState<'broker' | 'type' | 'value' | 'pnl' | 'day'>('broker')
+  const [positionsSortBy, setPositionsSortBy] = useState<'broker' | 'type' | 'value' | 'pnl' | 'day'>('type')
 
   const sortedPositions = useMemo(
     () =>
@@ -1705,8 +1705,8 @@ export function OverviewPage() {
               <div className="hidden sm:flex items-center h-8 rounded-lg border border-slate-200/90 dark:border-white/[0.08] bg-slate-100/90 dark:bg-[#202022] p-0.5 shrink-0">
                 {(
                   [
-                    { id: 'broker', label: 'Entidad', title: 'Agrupar por entidad y valor' },
                     { id: 'type', label: 'Tipo', title: 'Agrupar por tipo de activo (Fondo RV, EPSV, Fondo RF, Bono, Liquidez)' },
+                    { id: 'broker', label: 'Entidad', title: 'Agrupar por entidad y valor' },
                     { id: 'value', label: 'Valor €', title: 'Ordenar de mayor a menor valor actual' },
                     { id: 'pnl', label: 'Plusvalía', title: 'Ordenar por mayor ganancia acumulada' },
                     { id: 'day', label: 'Día 1D%', title: 'Ordenar por mejor rendimiento diario' },

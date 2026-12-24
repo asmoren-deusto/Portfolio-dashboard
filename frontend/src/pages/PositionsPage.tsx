@@ -53,7 +53,7 @@ export function PositionsPage() {
   const { data: analytics } = useAnalytics()
 
   const [activeFilter, setActiveFilter] = useState<AssetFilter>('all')
-  const [sortField, setSortField] = useState<SortField>('current_value')
+  const [sortField, setSortField] = useState<SortField>('asset_type')
   const [sortDir, setSortDir] = useState<SortDir>(-1)
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table')
   const [selectedPosition, setSelectedPosition] = useState<Position | null>(null)
