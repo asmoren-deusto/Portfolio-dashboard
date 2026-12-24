@@ -334,35 +334,35 @@ export function GlowSplineChart({
 
   const getPillTone = (val: number, active: boolean, isHighlighted: boolean) => {
     if (!active) {
-      return 'bg-slate-100/50 dark:bg-white/[0.02] text-slate-400 dark:text-slate-600 border-slate-200/40 dark:border-white/[0.04]'
+      return 'bg-slate-100/40 dark:bg-white/[0.015] text-slate-400 dark:text-slate-600'
     }
     if (Math.abs(val) < 0.05) {
       return cn(
-        'bg-slate-100/90 dark:bg-white/[0.045] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08]',
-        isHighlighted && 'ring-1 ring-slate-400/50'
+        'bg-slate-100/75 dark:bg-white/[0.035] text-slate-600 dark:text-slate-300',
+        isHighlighted && 'bg-slate-200/80 dark:bg-white/[0.08]'
       )
     }
     if (val >= 2.0) {
       return cn(
-        'bg-emerald-500/16 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-        isHighlighted && 'ring-1 ring-emerald-500/60 brightness-105'
+        'bg-emerald-500/15 dark:bg-emerald-500/18 text-emerald-700 dark:text-emerald-300',
+        isHighlighted && 'bg-emerald-500/25 dark:bg-emerald-500/28'
       )
     }
     if (val > 0) {
       return cn(
-        'bg-emerald-500/9 dark:bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/18',
-        isHighlighted && 'ring-1 ring-emerald-500/50'
+        'bg-emerald-500/8 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+        isHighlighted && 'bg-emerald-500/16 dark:bg-emerald-500/20'
       )
     }
     if (val <= -2.0) {
       return cn(
-        'bg-rose-500/16 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/30',
-        isHighlighted && 'ring-1 ring-rose-500/60 brightness-105'
+        'bg-rose-500/15 dark:bg-rose-500/18 text-rose-700 dark:text-rose-300',
+        isHighlighted && 'bg-rose-500/25 dark:bg-rose-500/28'
       )
     }
     return cn(
-      'bg-rose-500/9 dark:bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/18',
-      isHighlighted && 'ring-1 ring-rose-500/50'
+      'bg-rose-500/8 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400',
+      isHighlighted && 'bg-rose-500/16 dark:bg-rose-500/20'
     )
   }
 
@@ -529,7 +529,7 @@ export function GlowSplineChart({
         {/* Integrated Single-Row Monthly Return Ribbon on the Chart's X-Axis */}
         {showIntegratedRibbon && (
           <div
-            className="absolute bottom-0 flex items-stretch gap-[2px] pt-[2px] border-t border-slate-200/70 dark:border-white/[0.08]"
+            className="absolute bottom-0 flex items-stretch border-t border-slate-200/70 dark:border-white/[0.08]"
             style={{ left: 2, right: 78, height: 30 }}
           >
             {monthSegments.map((seg, idx) => {
@@ -547,7 +547,7 @@ export function GlowSplineChart({
                     onMouseLeave={() => setHoveredYm(null)}
                     style={{ flex: `${seg.count} 0 0%` }}
                     title={`${seg.fullLabel}: ${seg.active ? fmtMonthPct(seg.returnPct, 2) : 'Sin actividad'}`}
-                    className="h-full rounded-[5px] bg-slate-100/40 dark:bg-white/[0.02] border border-transparent hover:border-slate-300/60 dark:hover:border-white/15 transition-colors cursor-default min-w-0"
+                    className="h-full bg-slate-100/30 dark:bg-white/[0.015] hover:bg-slate-200/50 dark:hover:bg-white/[0.05] transition-colors cursor-default min-w-0"
                   />
                 )
               }
@@ -564,7 +564,7 @@ export function GlowSplineChart({
                       : `${seg.fullLabel}: Sin actividad`
                   }
                   className={cn(
-                    'h-full rounded-[6px] border px-0.5 flex items-center justify-center transition-all duration-150 cursor-default min-w-0 overflow-hidden',
+                    'h-full px-0.5 flex items-center justify-center transition-colors duration-150 cursor-default min-w-0 overflow-hidden',
                     isInlinePill ? 'flex-row gap-1.5' : 'flex-col gap-[1px]',
                     getPillTone(seg.returnPct, seg.active, isHighlighted)
                   )}
