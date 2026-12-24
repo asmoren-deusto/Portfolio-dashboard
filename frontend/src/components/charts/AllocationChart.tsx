@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
-import { PALETTE_LIGHT, PALETTE_DARK, fmt, getAssetColorMap, getAssetTypeColor } from '@/lib/utils'
+import { PALETTE_LIGHT, PALETTE_DARK, fmt, getAssetColorMap, getAssetTypeColor, getAssetFamily, formatAssetDisplayName } from '@/lib/utils'
 import { useAppStore } from '@/store/appStore'
 import type { Position } from '@/lib/mockData'
 import { analyzePortfolioDiversification, resolveAssetTaxonomy } from '@/lib/diversificationEngine'
@@ -10,24 +10,31 @@ interface AllocationChartProps {
   positions: Position[]
   mode?: 'asset' | 'type' | 'broker' | 'geo'
   showLegend?: boolean
+  compactLegendMax?: number
   hoveredIsin?: string | null
   onHoverIsin?: (isin: string | null) => void
   height?: number
 }
 
 const TYPE_LABELS: Record<string, string> = {
-  fund: 'Fondos',
+  equity_fund: 'Fondos RV',
+  epsv: 'EPSV',
+  fixed_income: 'Renta Fija',
+  cash: 'Liquidez',
+  crypto: 'Cripto',
+  commodity: 'ETC Oro',
+  stock: 'Acciones',
+  fund: 'Fondos RV',
   etf: 'ETFs',
   etc: 'ETC Oro',
-  stock: 'Acciones',
   bond: 'Bonos',
-  crypto: 'Cripto',
 }
 
 export function AllocationChart({
   positions,
   mode = 'asset',
   showLegend = false,
+  compactLegendMax,
   hoveredIsin = null,
   onHoverIsin,
   height,
@@ -70,21 +77,23 @@ export function AllocationChart({
   if (mode === 'type') {
     const groups: Record<string, number> = {}
     positions.forEach((p) => {
-      const type = p.asset_type || 'fund'
-      groups[type] = (groups[type] ?? 0) + (p.current_value ?? 0)
+      const fam = getAssetFamily(p)
+      groups[fam] = (groups[fam] ?? 0) + (p.current_value ?? 0)
     })
     const totalGroup = Object.values(groups).reduce((s, v) => s + v, 0)
-    data = Object.entries(groups).map(([k, v]) => {
-      const label = TYPE_LABELS[k] ?? k
-      return {
-        key: k,
-        name: label,
-        fullName: label,
-        value: v,
-        pct: totalGroup > 0 ? (v / totalGroup) * 100 : 0,
-        color: getAssetTypeColor(k, theme),
-      }
-    })
+    data = Object.entries(groups)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => {
+        const label = TYPE_LABELS[k] ?? k
+        return {
+          key: k,
+          name: label,
+          fullName: label,
+          value: v,
+          pct: totalGroup > 0 ? (v / totalGroup) * 100 : 0,
+          color: getAssetTypeColor(k, theme),
+        }
+      })
   } else if (mode === 'broker') {
     const groups: Record<string, number> = {}
     positions.forEach((p) => {
@@ -151,7 +160,7 @@ export function AllocationChart({
       }
     } else {
       const pos = positions.find((p) => p.isin === hoveredIsin)
-      const targetType = pos?.asset_type || 'fund'
+      const targetType = pos ? getAssetFamily(pos) : 'equity_fund'
       externalIndex = data.findIndex((d) => d.key === targetType)
     }
   }
@@ -258,6 +267,52 @@ export function AllocationChart({
           </div>
         </div>
       </div>
+
+      {/* Compact Mini-Legend for Overview Card */}
+      {!showLegend && compactLegendMax && compactLegendMax > 0 && (
+        <div className="grid grid-cols-2 gap-x-2 gap-y-1 px-0.5 pt-1 border-t border-slate-100/80 dark:border-white/[0.05]">
+          {[...data]
+            .map((d, originalIdx) => ({ ...d, originalIdx }))
+            .sort((a, b) => b.value - a.value)
+            .slice(0, compactLegendMax)
+            .map((d) => {
+              const isHovered = activeIndex === d.originalIdx
+              const shortLabel = d.isin ? formatAssetDisplayName(d.name, true, d.isin) : d.name
+              return (
+                <div
+                  key={d.key || d.isin || d.name}
+                  onMouseEnter={() => {
+                    setHoveredIndex(d.originalIdx)
+                    if (onHoverIsin && d.isin) onHoverIsin(d.isin)
+                  }}
+                  onMouseLeave={() => {
+                    setHoveredIndex(null)
+                    if (onHoverIsin) onHoverIsin(null)
+                  }}
+                  className={`flex items-center gap-1.5 py-0.5 px-1.5 rounded-md transition-colors cursor-pointer min-w-0 ${
+                    isHovered
+                      ? 'bg-slate-100 dark:bg-white/10'
+                      : 'hover:bg-slate-50 dark:hover:bg-white/[0.04]'
+                  }`}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: d.color || palette[d.originalIdx % palette.length] }}
+                  />
+                  <span
+                    title={shortLabel}
+                    className="flex-1 truncate text-[10.5px] font-medium text-slate-600 dark:text-slate-300"
+                  >
+                    {shortLabel}
+                  </span>
+                  <span className="font-mono text-[10.5px] font-bold text-slate-800 dark:text-slate-200 tabular-nums shrink-0">
+                    {(d.pct ?? 0).toFixed(0)}%
+                  </span>
+                </div>
+              )
+            })}
+        </div>
+      )}
 
       {/* Legend in 2 columns */}
       {showLegend && (

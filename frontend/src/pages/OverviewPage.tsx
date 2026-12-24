@@ -102,18 +102,14 @@ export function OverviewPage() {
   const [selectedPosition, setSelectedPosition] = useState<Position | null>(null)
   const [hoveredIsin, setHoveredIsin] = useState<string | null>(null)
   const [chartView, setChartView] = useState<'evolution' | 'heatmap'>('evolution')
-  const [chartStyle, setChartStyle] = useState<'glow' | 'lines' | 'waterfall' | 'heatmap'>(() => {
+  const [chartStyle, setChartStyle] = useState<'glow' | 'lines' | 'waterfall'>(() => {
     const saved = localStorage.getItem('overview_portfolio_chart_style')
-    return (saved && saved !== 'allocation') ? (saved as any) : 'glow'
+    return (saved === 'glow' || saved === 'lines' || saved === 'waterfall') ? saved : 'glow'
   })
-  const handleSetChartStyle = (style: 'glow' | 'lines' | 'waterfall' | 'heatmap') => {
+  const handleSetChartStyle = (style: 'glow' | 'lines' | 'waterfall') => {
     setChartStyle(style)
     localStorage.setItem('overview_portfolio_chart_style', style)
-    if (style === 'heatmap') {
-      setChartView('heatmap')
-    } else {
-      setChartView('evolution')
-    }
+    setChartView('evolution')
   }
 
   const [perfBreakdown, setPerfBreakdown] = useState<'broker' | 'asset_class'>(() => {
@@ -978,8 +974,8 @@ export function OverviewPage() {
 
       {/* Charts Section: 60% / 20% / 20% */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        {/* 1. Performance Evolution (60% on desktop: lg:col-span-3, md:col-span-2) */}
-        <Card className="lg:col-span-3 md:col-span-2 flex flex-col justify-between h-[390px]" delay={0.2} loading={isRefreshingPrices}>
+        {/* 1. Performance Evolution + Integrated Monthly Matrix (60% on desktop: lg:col-span-3, md:col-span-2) */}
+        <Card className="lg:col-span-3 md:col-span-2 flex flex-col justify-between h-[484px]" delay={0.2} loading={isRefreshingPrices}>
           <CardHeader className="h-[58px] min-h-[58px] max-h-[58px] py-2 px-2 sm:px-3 flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0 shrink-0">
               <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 shrink-0">
@@ -1019,30 +1015,6 @@ export function OverviewPage() {
                   <span className="relative z-10 flex items-center gap-1.5">
                     <Sparkles size={12} className={chartStyle === 'glow' ? 'text-emerald-500' : ''} />
                     <span>Patrimonio</span>
-                  </span>
-                </motion.button>
-
-                <motion.button
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => handleSetChartStyle('heatmap')}
-                  className={cn(
-                    'h-7 relative px-2 sm:px-2.5 flex items-center gap-1.5 text-xs font-semibold rounded-md transition-colors text-center shrink-0',
-                    chartStyle === 'heatmap'
-                      ? 'text-slate-900 dark:text-white font-bold'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                  )}
-                  title="Matriz mensual de rendimientos netos y balance anual"
-                >
-                  {chartStyle === 'heatmap' && (
-                    <motion.div
-                      layoutId="overviewChartStylePill"
-                      className="absolute inset-0 rounded-md bg-white dark:bg-[#323235] dark:border dark:border-white/10 shadow-xs"
-                      transition={{ type: 'spring', bounce: 0.12, duration: 0.28 }}
-                    />
-                  )}
-                  <span className="relative z-10 flex items-center gap-1.5">
-                    <Calendar size={12} className={chartStyle === 'heatmap' ? 'text-rose-500' : ''} />
-                    <span>Matriz</span>
                   </span>
                 </motion.button>
 
@@ -1226,13 +1198,13 @@ export function OverviewPage() {
             </div>
           </CardHeader>
 
-          <div className="px-3 pb-3 pt-1.5 flex-1 flex flex-col justify-between min-h-0 relative">
-            <div data-private className="h-[260px] min-h-[260px] max-h-[260px] flex-1 flex flex-col justify-center min-h-0 overflow-hidden relative">
+          <div className="px-3 pb-3 pt-1 flex-1 flex flex-col justify-between min-h-0 relative gap-1.5">
+            <div data-private className="h-[224px] min-h-[224px] max-h-[224px] flex flex-col justify-center overflow-hidden relative shrink-0">
               <AnimatePresence mode="wait" initial={false}>
                 {isChartsInitialLoading ? (
-                  <PerformanceChartSkeleton height={260} />
+                  <PerformanceChartSkeleton height={224} />
                 ) : performance.length === 0 ? (
-                  <div className="flex h-[260px] items-center justify-center text-slate-400 dark:text-slate-500 text-sm">
+                  <div className="flex h-[224px] items-center justify-center text-slate-400 dark:text-slate-500 text-sm">
                     Sin datos de evolución
                   </div>
                 ) : chartStyle === 'glow' ? (
@@ -1246,7 +1218,7 @@ export function OverviewPage() {
                   >
                     <GlowSplineChart
                       data={performance}
-                      height={260}
+                      height={224}
                       chartMode={perfChartMode}
                       showInvested={perfShowInvested}
                     />
@@ -1262,12 +1234,12 @@ export function OverviewPage() {
                   >
                     <MultiLineComparisonChart
                       data={performance}
-                      height={260}
+                      height={224}
                       breakdown={perfBreakdown}
                       chartMode={perfChartMode}
                     />
                   </motion.div>
-                ) : chartStyle === 'waterfall' ? (
+                ) : (
                   <motion.div
                     key="waterfall"
                     initial={{ opacity: 0, y: 6 }}
@@ -1278,24 +1250,15 @@ export function OverviewPage() {
                   >
                     <WaterfallGrowthChart
                       data={performance}
-                      height={260}
+                      height={224}
                     />
-                  </motion.div>
-
-                ) : (
-                  <motion.div
-                    key="heatmap"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
-                    className="w-full h-full overflow-y-auto no-scrollbar py-0.5"
-                  >
-                    <MonthlyReturnsHeatmap showStats={true} />
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
+
+            {/* Integrated Monthly Returns Matrix Strip */}
+            <MonthlyReturnsHeatmap embedded />
 
             {/* Card 1 Footer: Perfectly aligned with Card 2 and Card 3 */}
             <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 dark:border-white/[0.06] text-xs shrink-0">
@@ -1383,7 +1346,7 @@ export function OverviewPage() {
         </Card>
 
         {/* 2. Asset Allocation Breakdown (20% on desktop: lg:col-span-1, md:col-span-1) */}
-        <Card className="lg:col-span-1 md:col-span-1 flex flex-col justify-between h-[390px]" delay={0.2} loading={isRefreshingPrices}>
+        <Card className="lg:col-span-1 md:col-span-1 flex flex-col justify-between h-[484px]" delay={0.2} loading={isRefreshingPrices}>
           <CardHeader className="h-[58px] min-h-[58px] py-2 px-2 sm:px-3">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-violet-500/10 text-violet-500 dark:text-violet-400 border border-violet-500/20 shrink-0">
@@ -1429,17 +1392,18 @@ export function OverviewPage() {
           </CardHeader>
 
           <div className="px-3 pb-3 pt-1.5 flex flex-col justify-between flex-1 min-h-0 relative">
-            <div className="h-[260px] min-h-[260px] max-h-[260px] flex flex-col justify-center flex-1 min-h-0 overflow-hidden">
+            <div className="h-[354px] min-h-[354px] max-h-[354px] flex flex-col justify-between flex-1 min-h-0 overflow-hidden">
               {isChartsInitialLoading ? (
-                <AllocationChartSkeleton height={260} />
+                <AllocationChartSkeleton height={354} />
               ) : positions.length > 0 ? (
                 <AllocationChart
                   positions={positions}
                   mode={allocMode}
                   showLegend={false}
+                  compactLegendMax={6}
                   hoveredIsin={hoveredIsin}
                   onHoverIsin={setHoveredIsin}
-                  height={260}
+                  height={252}
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-slate-500 text-sm">
@@ -1517,7 +1481,7 @@ export function OverviewPage() {
         </Card>
 
         {/* 3. Performance by Period (Global / Semanal 7D) (20% on desktop: lg:col-span-1, md:col-span-1) */}
-        <Card className="lg:col-span-1 md:col-span-1 flex flex-col justify-between h-[390px]" delay={0.2} loading={isRefreshingPrices}>
+        <Card className="lg:col-span-1 md:col-span-1 flex flex-col justify-between h-[484px]" delay={0.2} loading={isRefreshingPrices}>
           <CardHeader className="h-[58px] min-h-[58px] py-2 px-2 sm:px-3">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
@@ -1582,9 +1546,9 @@ export function OverviewPage() {
           </CardHeader>
 
           <div className="px-3 pb-3 pt-1.5 flex flex-col justify-between flex-1 min-h-0 relative">
-            <div data-private className="h-[260px] min-h-[260px] max-h-[260px] flex flex-col justify-center flex-1 min-h-0 overflow-hidden">
+            <div data-private className="h-[354px] min-h-[354px] max-h-[354px] flex flex-col justify-center flex-1 min-h-0 overflow-hidden">
               {isChartsInitialLoading ? (
-                <ReturnsChartSkeleton compact height={260} />
+                <ReturnsChartSkeleton compact height={354} />
               ) : (
                 <ReturnsChart
                   analytics={analytics}
@@ -1596,7 +1560,7 @@ export function OverviewPage() {
                   weekAmount={shortTermMetrics?.weekAmount}
                   totalPortfolioValue={displaySummary?.total_value}
                   compact
-                  height={260}
+                  height={354}
                 />
               )}
             </div>

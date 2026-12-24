@@ -19,6 +19,14 @@ export const ASSET_METADATA_BY_ISIN: Record<string, AssetMetaInfo> = {
     shareClass: 'ACC',
     shareClassLabel: 'Acumulación (Reinversión de dividendos)',
   },
+  // 1b. Vanguard Pacific ex-Japan
+  'IE0007201266': {
+    cleanName: 'Pacific ex-Japan Stock Index',
+    officialName: 'Vanguard Pacific ex-Japan Stock Index Fund EUR Acc',
+    currency: 'EUR',
+    shareClass: 'ACC',
+    shareClassLabel: 'Acumulación (Asia-Pacífico ex Japón)',
+  },
   // 2. DNB Fund Technology
   'LU0302296495': {
     cleanName: 'DNB Fund Technology',
@@ -90,6 +98,22 @@ export const ASSET_METADATA_BY_ISIN: Record<string, AssetMetaInfo> = {
     currency: 'EUR',
     shareClass: 'CASH',
     shareClassLabel: 'Cuenta Remunerada EUR (Interés Mensual)',
+  },
+  // 9c. Efectivo MyInvestor
+  'CASH_MYINVESTOR_EUR': {
+    cleanName: 'Efectivo MyInvestor',
+    officialName: 'Cuenta Efectivo MyInvestor EUR',
+    currency: 'EUR',
+    shareClass: 'CASH',
+    shareClassLabel: 'Liquidez Disponible EUR',
+  },
+  // 9d. Bitcoin (BTC)
+  'BTC-EUR': {
+    cleanName: 'Bitcoin (BTC)',
+    officialName: 'Bitcoin Spot EUR (Coinbase)',
+    currency: 'EUR',
+    shareClass: 'ACC',
+    shareClassLabel: 'Criptoactivo Spot (Custodia Coinbase)',
   },
   // 11. Groupama Trésorerie IC
   'FR0000989626': {
@@ -334,6 +358,7 @@ export function getAssetOfficialDetails(
 export const NAV_UPDATE_SCHEDULE_BY_ISIN: Record<string, string> = {
   // 1. Vanguard U.S. 500 Stock Index EUR (tras cierre Wall Street 22:00 CET)
   'IE0032126645': '23:00',
+  'IE0007201266': '22:00',
   // 2. Azvalor Internacional FI (cierre diario gestora ~21:30 - 22:30 CET)
   'ES0112611001': '22:00',
   // 3. DNB Fund Technology (DNB Asset Management Lux ~20:30 - 21:30 CET)
@@ -394,7 +419,19 @@ export function isPositionPendingNavUpdate(
   asOfDate?: Date
 ): boolean {
   if (!pos || pos.isin === 'TR_TRANSFER' || pos.isin?.startsWith('TR_')) return false
-  if (pos.asset_type === 'stock' || pos.asset_type === 'etc' || pos.asset_type === 'etf' || pos.asset_type === 'cash' || pos.isin === 'IE00B4ND3602' || pos.isin === 'US67066G1040' || pos.isin === 'CASH_TR_EUR') return false
+  if (
+    pos.asset_type === 'stock' ||
+    pos.asset_type === 'etc' ||
+    pos.asset_type === 'etf' ||
+    pos.asset_type === 'cash' ||
+    pos.asset_type === 'crypto' ||
+    pos.isin === 'IE00B4ND3602' ||
+    pos.isin === 'US67066G1040' ||
+    pos.isin === 'ES0000012411' ||
+    pos.isin === 'BTC-EUR' ||
+    pos.isin === 'CASH_TR_EUR' ||
+    pos.isin === 'CASH_MYINVESTOR_EUR'
+  ) return false
 
   const pDate = (pos.price_date || pos.last_updated)?.slice(0, 10)
   if (!pDate) return true

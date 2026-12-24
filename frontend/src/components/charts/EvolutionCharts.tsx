@@ -79,11 +79,23 @@ export const ASSET_CLASS_PALETTE: Record<string, { label: string; color: string;
     bg: 'rgba(59, 130, 246, 0.12)',
     border: 'rgba(59, 130, 246, 0.35)',
   },
+  epsv: {
+    label: 'Planes EPSV',
+    color: '#8b5cf6', // Violet
+    bg: 'rgba(139, 92, 246, 0.12)',
+    border: 'rgba(139, 92, 246, 0.35)',
+  },
   fixed_income: {
     label: 'Renta Fija / Bonos',
     color: '#10b981', // Emerald
     bg: 'rgba(16, 185, 129, 0.12)',
     border: 'rgba(16, 185, 129, 0.35)',
+  },
+  crypto: {
+    label: 'Cripto (BTC)',
+    color: '#F7931A', // Bitcoin Orange
+    bg: 'rgba(247, 147, 26, 0.12)',
+    border: 'rgba(247, 147, 26, 0.35)',
   },
   commodity: {
     label: 'Oro / Materias Primas',
@@ -93,9 +105,9 @@ export const ASSET_CLASS_PALETTE: Record<string, { label: string; color: string;
   },
   cash: {
     label: 'Efectivo / Traspaso',
-    color: '#06b6d4', // Cyan
-    bg: 'rgba(6, 182, 212, 0.12)',
-    border: 'rgba(6, 182, 212, 0.35)',
+    color: '#64748b', // Slate
+    bg: 'rgba(100, 116, 139, 0.12)',
+    border: 'rgba(100, 116, 139, 0.35)',
   },
 }
 

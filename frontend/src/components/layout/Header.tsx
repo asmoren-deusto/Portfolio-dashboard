@@ -18,9 +18,10 @@ const PERIODS = [
 export const BROKERS = [
   { label: 'Consolidado', value: 'all' },
   { label: 'MyInves', value: 'myinvestor' },
-  { label: 'BBVA', value: 'bbva' },
   { label: 'Indexa', value: 'indexa' },
   { label: 'TradeRep', value: 'traderepublic' },
+  { label: 'Coinbase', value: 'coinbase' },
+  { label: 'BBVA', value: 'bbva' },
 ]
 
 export const DEMO_BROKERS = [

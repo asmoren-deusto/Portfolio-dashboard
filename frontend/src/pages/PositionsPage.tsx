@@ -22,21 +22,23 @@ import { PositionDetailModal } from '@/components/positions/PositionDetailModal'
 import { PortfolioAttributionCard } from '@/components/analytics/PortfolioAttributionCard'
 import { TableSkeletonRows, CardSkeletonGrid } from '@/components/ui/TableSkeleton'
 import { ExcelExportButton } from '@/components/ui/ExcelExportButton'
-import { fmt, cn, getConsensusNavDate, formatAssetDisplayName, getExpectedNavHour, isPositionPendingNavUpdate } from '@/lib/utils'
+import { fmt, cn, getConsensusNavDate, formatAssetDisplayName, getExpectedNavHour, isPositionPendingNavUpdate, getAssetColorMap, getAssetTypeStripeClasses } from '@/lib/utils'
 import { initializeBaselineSeenNavs } from '@/lib/navAlertTracker'
 import { isNativePlatform } from '@/api/config'
 import { usePositions, usePortfolioSummary, useAnalytics } from '@/api/queries'
+import { useAppStore } from '@/store/appStore'
 import type { Position } from '@/lib/mockData'
 
-type AssetFilter = 'all' | 'fund' | 'epsv' | 'bond' | 'etc' | 'etf' | 'stock' | 'cash'
+type AssetFilter = 'all' | 'fund' | 'epsv' | 'bond' | 'crypto' | 'cash' | 'etc' | 'etf' | 'stock'
 type SortField = 'current_value' | 'unrealized_pnl_pct' | 'unrealized_pnl' | 'name' | 'weight' | 'asset_type'
 type SortDir = 1 | -1
 
 const FILTER_TABS: { id: AssetFilter; label: string }[] = [
   { id: 'all', label: 'Todos los Activos' },
-  { id: 'fund', label: 'Fondos Indexados' },
+  { id: 'fund', label: 'Fondos' },
   { id: 'epsv', label: 'Planes EPSV' },
   { id: 'bond', label: 'Bonos / Renta Fija' },
+  { id: 'crypto', label: 'Cripto' },
   { id: 'cash', label: 'Liquidez' },
   { id: 'etc', label: 'ETC / Oro' },
   { id: 'etf', label: 'ETFs' },
@@ -44,7 +46,9 @@ const FILTER_TABS: { id: AssetFilter; label: string }[] = [
 ]
 
 export function PositionsPage() {
+  const theme = useAppStore((s) => s.theme)
   const { data: positions = [], isLoading, isFetching } = usePositions()
+  const assetColorMap = useMemo(() => getAssetColorMap(positions, theme), [positions, theme])
   const { data: summary } = usePortfolioSummary()
   const { data: analytics } = useAnalytics()
 
@@ -364,12 +368,13 @@ export function PositionsPage() {
                         >
                         {/* Activo / Logo */}
                         <td className="px-4 py-3.5 relative">
-                          {isUpdated && (
-                            <span
-                              aria-hidden="true"
-                              className="absolute left-0 top-2.5 bottom-2.5 w-[2px] rounded-r-full bg-blue-500/80 dark:bg-blue-400/80 pointer-events-none"
-                            />
-                          )}
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'absolute left-0 top-2.5 bottom-2.5 w-[2.5px] rounded-r-full pointer-events-none transition-colors',
+                              getAssetTypeStripeClasses(p, !isPendingNav)
+                            )}
+                          />
                           <div className="flex items-center gap-3">
                             <CompanyLogo
                               isin={p.isin}
@@ -507,8 +512,11 @@ export function PositionsPage() {
                           <div className="flex items-center justify-end gap-2">
                             <div className="h-2 w-14 overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
                               <div
-                                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500"
-                                style={{ width: `${Math.min(p.weight, 100)}%` }}
+                                className="h-full rounded-full transition-all"
+                                style={{
+                                  width: `${Math.min(p.weight, 100)}%`,
+                                  backgroundColor: assetColorMap[p.isin] || '#3b82f6',
+                                }}
                               />
                             </div>
                             <span className="w-12 text-right tabular-nums font-mono text-slate-800 dark:text-slate-200 font-bold text-xs">
@@ -554,12 +562,13 @@ export function PositionsPage() {
                   >
                     {/* Top subtle shine line */}
                     <div className="pointer-events-none absolute -top-px inset-x-5 h-px bg-gradient-to-r from-transparent via-slate-900/[0.08] dark:via-white/[0.18] to-transparent z-10" />
-                  {isUpdated && (
                     <span
                       aria-hidden="true"
-                      className="absolute left-0 top-3 bottom-3 w-[2.5px] rounded-r-full bg-blue-500/80 dark:bg-blue-400/80 pointer-events-none"
+                      className={cn(
+                        'absolute left-0 top-3 bottom-3 w-[2.5px] rounded-r-full pointer-events-none transition-colors',
+                        getAssetTypeStripeClasses(p, !isPendingNav)
+                      )}
                     />
-                  )}
                 <div>
                   {/* Top Bar with Logo & Badges */}
                   <div className="flex items-start justify-between gap-3">
@@ -671,8 +680,11 @@ export function PositionsPage() {
                     <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">Peso:</span>
                     <div className="h-2 flex-1 rounded-full bg-slate-200 dark:bg-white/[0.08] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500"
-                        style={{ width: `${Math.min(p.weight, 100)}%` }}
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${Math.min(p.weight, 100)}%`,
+                          backgroundColor: assetColorMap[p.isin] || '#3b82f6',
+                        }}
                       />
                     </div>
                   </div>

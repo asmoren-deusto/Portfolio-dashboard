@@ -80,10 +80,13 @@ export function getAssetTypeColor(type: string, theme: 'light' | 'dark' = 'light
   const pal = theme === 'dark' ? FAMILY_PALETTE_DARK : FAMILY_PALETTE_LIGHT
   switch ((type || '').toLowerCase()) {
     case 'epsv': return pal.epsv[0]
-    case 'bond': return pal.fixed_income[0]
+    case 'bond':
+    case 'fund_rf':
+    case 'fixed_income': return pal.fixed_income[0]
     case 'cash': return pal.cash[0]
     case 'crypto': return pal.crypto[0]
-    case 'etc': return pal.commodity[0]
+    case 'etc':
+    case 'commodity': return pal.commodity[0]
     case 'stock': return pal.stock[0]
     case 'etf': return pal.equity_fund[2]
     default: return pal.equity_fund[0]
@@ -186,8 +189,10 @@ export const fmt = {
 
   pct(val: number | null | undefined, showPlus = true, decimals = 2): string {
     if (val === null || val === undefined || isNaN(val)) return '—'
-    const sign = showPlus && val > 0 ? '+' : ''
-    return `${sign}${val.toFixed(decimals)}%`
+    const eps = 0.5 * Math.pow(10, -decimals)
+    const normalized = Math.abs(val) < eps ? 0 : val
+    const sign = showPlus && normalized > 0 ? '+' : ''
+    return `${sign}${normalized.toFixed(decimals)}%`
   },
 
   ratio(val: number | null | undefined, decimals = 2): string {
