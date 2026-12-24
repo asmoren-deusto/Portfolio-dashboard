@@ -58,22 +58,22 @@ export function getAssetFamily(pos: { isin?: string; name?: string; asset_type?:
 
 const FAMILY_PALETTE_LIGHT: Record<AssetFamily, string[]> = {
   equity_fund:  ['#2563eb', '#3b82f6', '#0ea5e9', '#4f46e5', '#6366f1', '#0284c7', '#60a5fa', '#818cf8'],
-  epsv:         ['#0d9488', '#14b8a6', '#06b6d4'],
+  epsv:         ['#7c3aed', '#8b5cf6', '#a855f7'],
   fixed_income: ['#059669', '#10b981', '#34d399', '#047857'],
   cash:         ['#64748b', '#94a3b8', '#475569'],
   crypto:       ['#F7931A', '#ea580c', '#fb923c'],
   commodity:    ['#d97706', '#f59e0b', '#b45309'],
-  stock:        ['#7c3aed', '#8b5cf6', '#a855f7'],
+  stock:        ['#e11d48', '#f43f5e', '#fb7185'],
 }
 
 const FAMILY_PALETTE_DARK: Record<AssetFamily, string[]> = {
   equity_fund:  ['#3b82f6', '#60a5fa', '#38bdf8', '#6366f1', '#818cf8', '#0ea5e9', '#2563eb', '#93c5fd'],
-  epsv:         ['#14b8a6', '#2dd4bf', '#22d3ee'],
+  epsv:         ['#8b5cf6', '#a78bfa', '#c084fc'],
   fixed_income: ['#10b981', '#34d399', '#6ee7b7', '#059669'],
   cash:         ['#94a3b8', '#64748b', '#cbd5e1'],
   crypto:       ['#F7931A', '#fb923c', '#f59e0b'],
   commodity:    ['#f59e0b', '#fbbf24', '#d97706'],
-  stock:        ['#8b5cf6', '#a78bfa', '#c084fc'],
+  stock:        ['#f43f5e', '#fb7185', '#fda4af'],
 }
 
 export function getAssetTypeColor(type: string, theme: 'light' | 'dark' = 'light'): string {
@@ -126,8 +126,8 @@ export function getAssetTypeStripeClasses(
   switch (fam) {
     case 'epsv':
       return isUpdated
-        ? 'bg-teal-500 shadow-[0_0_2.5px_rgba(20,184,166,0.3)]'
-        : 'bg-teal-300/60 dark:bg-teal-500/30'
+        ? 'bg-violet-500 shadow-[0_0_2.5px_rgba(139,92,246,0.3)]'
+        : 'bg-violet-300/60 dark:bg-violet-500/30'
     case 'fixed_income':
       return isUpdated
         ? 'bg-emerald-500 shadow-[0_0_2.5px_rgba(16,185,129,0.3)]'
@@ -146,8 +146,8 @@ export function getAssetTypeStripeClasses(
         : 'bg-amber-300/60 dark:bg-amber-500/30'
     case 'stock':
       return isUpdated
-        ? 'bg-violet-500 shadow-[0_0_2.5px_rgba(139,92,246,0.3)]'
-        : 'bg-violet-300/60 dark:bg-violet-500/30'
+        ? 'bg-rose-500 shadow-[0_0_2.5px_rgba(244,63,94,0.3)]'
+        : 'bg-rose-300/60 dark:bg-rose-500/30'
     default:
       return isUpdated
         ? 'bg-blue-500 shadow-[0_0_2.5px_rgba(59,130,246,0.3)]'

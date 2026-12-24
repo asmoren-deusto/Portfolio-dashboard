@@ -34,14 +34,14 @@ function isFixedIncomeFund(isin?: string | null, name?: string | null): boolean 
 const configs: Record<string, { label: string; bg: string; text: string; border: string }> = {
   fund:    { label: 'Fondo RV', bg: 'bg-blue-500/10 dark:bg-blue-500/15',       text: 'text-blue-700 dark:text-blue-300',       border: 'border-blue-500/20' },
   fund_rv: { label: 'Fondo RV', bg: 'bg-blue-500/10 dark:bg-blue-500/15',       text: 'text-blue-700 dark:text-blue-300',       border: 'border-blue-500/20' },
-  fund_rf: { label: 'Fondo RF', bg: 'bg-orange-500/10 dark:bg-orange-500/15',   text: 'text-orange-700 dark:text-orange-300',   border: 'border-orange-500/25' },
-  epsv:    { label: 'EPSV',     bg: 'bg-purple-500/10 dark:bg-purple-500/15',   text: 'text-purple-700 dark:text-purple-300',   border: 'border-purple-500/20' },
-  etf:     { label: 'ETF',      bg: 'bg-amber-500/10 dark:bg-amber-500/15',     text: 'text-amber-700 dark:text-amber-300',     border: 'border-amber-500/20' },
-  stock:   { label: 'Acción',   bg: 'bg-emerald-500/10 dark:bg-emerald-500/15', text: 'text-emerald-700 dark:text-emerald-300', border: 'border-emerald-500/20' },
-  bond:    { label: 'Bono',     bg: 'bg-zinc-500/10 dark:bg-zinc-500/15',       text: 'text-zinc-700 dark:text-zinc-300',       border: 'border-zinc-500/20' },
-  etc:     { label: 'ETC Oro',  bg: 'bg-yellow-500/10 dark:bg-yellow-500/15',   text: 'text-yellow-700 dark:text-yellow-400',   border: 'border-yellow-500/20' },
-  crypto:  { label: 'Cripto',   bg: 'bg-fuchsia-500/10 dark:bg-fuchsia-500/15', text: 'text-fuchsia-700 dark:text-fuchsia-300', border: 'border-fuchsia-500/20' },
-  cash:    { label: 'Liquidez', bg: 'bg-teal-500/10 dark:bg-teal-500/15',       text: 'text-teal-700 dark:text-teal-300',       border: 'border-teal-500/20' },
+  fund_rf: { label: 'Fondo RF', bg: 'bg-emerald-500/10 dark:bg-emerald-500/15', text: 'text-emerald-700 dark:text-emerald-300', border: 'border-emerald-500/25' },
+  epsv:    { label: 'EPSV',     bg: 'bg-violet-500/10 dark:bg-violet-500/15',   text: 'text-violet-700 dark:text-violet-300',   border: 'border-violet-500/25' },
+  etf:     { label: 'ETF',      bg: 'bg-sky-500/10 dark:bg-sky-500/15',         text: 'text-sky-700 dark:text-sky-300',         border: 'border-sky-500/25' },
+  stock:   { label: 'Acción',   bg: 'bg-rose-500/10 dark:bg-rose-500/15',       text: 'text-rose-700 dark:text-rose-300',       border: 'border-rose-500/25' },
+  bond:    { label: 'Bono',     bg: 'bg-emerald-500/10 dark:bg-emerald-500/15', text: 'text-emerald-700 dark:text-emerald-300', border: 'border-emerald-500/25' },
+  etc:     { label: 'ETC Oro',  bg: 'bg-amber-500/10 dark:bg-amber-500/15',     text: 'text-amber-700 dark:text-amber-300',     border: 'border-amber-500/25' },
+  crypto:  { label: 'Cripto',   bg: 'bg-[#F7931A]/10 dark:bg-[#F7931A]/15',     text: 'text-[#c26a00] dark:text-[#ffb347]',     border: 'border-[#F7931A]/30' },
+  cash:    { label: 'Liquidez', bg: 'bg-slate-500/10 dark:bg-slate-500/15',     text: 'text-slate-700 dark:text-slate-300',     border: 'border-slate-500/25' },
 }
 
 const brokerConfigs: Record<string, { label: string; bg: string; text: string; border: string; dot: string }> = {

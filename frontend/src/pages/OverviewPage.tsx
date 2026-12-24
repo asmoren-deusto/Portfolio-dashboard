@@ -1803,7 +1803,8 @@ export function OverviewPage() {
                           const assetColor = assetColorMap[p.isin]
                           const pDate = p.price_date || p.last_updated
                           const isLive = p.asset_type === 'etc' || p.asset_type === 'etf' || p.asset_type === 'stock' || p.asset_type === 'crypto' || p.isin === 'IE00B4ND3602' || p.isin === 'US67066G1040' || p.isin === 'ES0000012411' || p.isin === 'BTC-EUR'
-                          const isUpdated = isLive || Boolean(latestNavDate && pDate && pDate >= latestNavDate) || (p.isin === '0192#0011' && !isPositionPendingNavUpdate(p, latestNavDate))
+                          const isCash = p.asset_type === 'cash' || (p.isin || '').toUpperCase().startsWith('CASH')
+                          const isUpdated = isLive || isCash || Boolean(latestNavDate && pDate && pDate >= latestNavDate) || (p.isin === '0192#0011' && !isPositionPendingNavUpdate(p, latestNavDate))
                           const isPendingNav = !isLive && isPositionPendingNavUpdate(p, latestNavDate)
 
                           return (
@@ -2000,7 +2001,8 @@ export function OverviewPage() {
                             const assetColor = assetColorMap[p.isin]
                             const pDate = p.price_date || p.last_updated
                             const isLive = p.asset_type === 'etc' || p.asset_type === 'etf' || p.asset_type === 'stock' || p.asset_type === 'crypto' || p.isin === 'IE00B4ND3602' || p.isin === 'US67066G1040' || p.isin === 'ES0000012411' || p.isin === 'BTC-EUR'
-                            const isUpdated = isLive || Boolean(latestNavDate && pDate && pDate >= latestNavDate) || (p.isin === '0192#0011' && !isPositionPendingNavUpdate(p, latestNavDate))
+                            const isCash = p.asset_type === 'cash' || (p.isin || '').toUpperCase().startsWith('CASH')
+                          const isUpdated = isLive || isCash || Boolean(latestNavDate && pDate && pDate >= latestNavDate) || (p.isin === '0192#0011' && !isPositionPendingNavUpdate(p, latestNavDate))
                             const isPendingNav = !isLive && isPositionPendingNavUpdate(p, latestNavDate)
 
                             return (
