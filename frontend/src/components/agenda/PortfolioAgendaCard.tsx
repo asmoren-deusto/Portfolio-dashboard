@@ -38,147 +38,352 @@ export interface AgendaEvent {
   isCustom?: boolean
 }
 
-// Eventos predefinidos de alto valor para la cartera del usuario y el contexto macroeconómico 2026/2027
+// Eventos oficiales de bancos centrales 2027 (Fed / BCE)
 const BASE_EVENTS: AgendaEvent[] = [
+  // ── Reserva Federal (FOMC) 2027 — fechas oficiales tentativas ──
   {
-    id: 'cpi-us-nov-26',
-    date: '2026-11-10',
-    time: '14:30 CET',
-    title: 'EE. UU. · Inflación IPC Subyacente (Core CPI MoM & YoY)',
-    category: 'macro',
-    impact: 'high',
-    impactLabel: 'Alto Impacto',
-    description: 'Dato clave para calibrar el ritmo de tipos de la Fed. Afecta directamente al S&P 500, Nasdaq 100 y DNB Technology.',
-    assetTag: 'S&P 500 / DNB Tech',
-  },
-  {
-    id: 'ine-ipc-es-nov-26',
-    date: '2026-11-12',
-    time: '09:00 CET',
-    title: 'España · IPC Armonizado Definitivo INE',
-    category: 'macro',
-    impact: 'medium',
-    impactLabel: 'Impacto Medio',
-    description: 'Confirmación de la tasa de inflación en España y su repercusión en la rentabilidad real de las inversiones locales.',
-    assetTag: 'IBEX 35 / Bonos España',
-  },
-  {
-    id: 'fomc-minutes-nov-26',
-    date: '2026-11-19',
+    id: 'fed-rate-jan-27',
+    date: '2027-01-27',
     time: '20:00 CET',
-    title: 'Reserva Federal · Actas de la Reunión del FOMC',
+    title: 'Reserva Federal · Decisión de Tipos de Interés (FOMC)',
     category: 'macro',
     impact: 'high',
     impactLabel: 'Alto Impacto',
-    description: 'Publicación de los debates internos de la Fed sobre tipos de interés, balance y crecimiento económico estadounidense.',
+    description: 'Primera reunión del año de la Fed y rueda de prensa de su presidente. Impacto directo en S&P 500, DNB Tech y EUR/USD.',
+    assetTag: 'S&P 500 / DNB Tech',
+    assetIsin: 'IE0032126645',
+  },
+  {
+    id: 'fed-rate-mar-27',
+    date: '2027-03-17',
+    time: '19:00 CET',
+    title: 'Reserva Federal · Decisión de Tipos y Dot Plot (FOMC)',
+    category: 'macro',
+    impact: 'high',
+    impactLabel: 'Alto Impacto',
+    description: 'Decisión de tipos con actualización trimestral de proyecciones económicas (SEP / Dot Plot).',
+    assetTag: 'S&P 500 / Oro / Dólar',
+    assetIsin: 'IE0032126645',
+  },
+  {
+    id: 'fed-rate-apr-27',
+    date: '2027-04-28',
+    time: '20:00 CEST',
+    title: 'Reserva Federal · Decisión de Tipos de Interés (FOMC)',
+    category: 'macro',
+    impact: 'high',
+    impactLabel: 'Alto Impacto',
+    description: 'Reunión ordinaria del FOMC sobre política monetaria estadounidense.',
+    assetTag: 'Renta Variable USA',
+    assetIsin: 'IE0032126645',
+  },
+  {
+    id: 'fed-rate-jun-27',
+    date: '2027-06-09',
+    time: '20:00 CEST',
+    title: 'Reserva Federal · Decisión de Tipos y Dot Plot (FOMC)',
+    category: 'macro',
+    impact: 'high',
+    impactLabel: 'Alto Impacto',
+    description: 'Actualización de proyecciones macroeconómicas de mitad de año y conferencia de prensa.',
+    assetTag: 'S&P 500 / DNB Tech',
+    assetIsin: 'IE0032126645',
+  },
+  {
+    id: 'fed-rate-jul-27',
+    date: '2027-07-28',
+    time: '20:00 CEST',
+    title: 'Reserva Federal · Decisión de Tipos de Interés (FOMC)',
+    category: 'macro',
+    impact: 'high',
+    impactLabel: 'Alto Impacto',
+    description: 'Decisión estival de tipos de interés de la Reserva Federal.',
     assetTag: 'Renta Variable USA',
   },
   {
-    id: 'cpi-eurozone-prelim-26',
-    date: '2026-11-27',
-    time: '11:00 CET',
-    title: 'Eurozona · IPC Preliminar de Noviembre (Eurostat)',
+    id: 'fed-rate-sep-27',
+    date: '2027-09-15',
+    time: '20:00 CEST',
+    title: 'Reserva Federal · Decisión de Tipos y Dot Plot (FOMC)',
     category: 'macro',
     impact: 'high',
     impactLabel: 'Alto Impacto',
-    description: 'Lectura adelantada de la inflación en la zona euro, crucial para la decisión de política monetaria del BCE de diciembre.',
-    assetTag: 'Euro 50 / Bonos',
+    description: 'Proyecciones económicas actualizadas y hoja de ruta de tipos para el cierre de 2027.',
+    assetTag: 'S&P 500 / Dólar',
   },
   {
-    id: 'month-close-nov-26',
-    date: '2026-11-30',
+    id: 'fed-rate-nov-27',
+    date: '2027-11-17',
     time: '20:00 CET',
-    title: 'Cierre Contable y Valoración Mensual de Fondos',
-    category: 'portfolio',
-    impact: 'portfolio',
-    impactLabel: 'Mi Cartera',
-    description: 'Último cálculo de valor liquidativo de noviembre para los fondos internacionales (Vanguard, Azvalor, DNB, Euro 50).',
-    assetTag: 'Todos los Fondos',
-  },
-  {
-    id: 'us-nfp-dec-26',
-    date: '2026-12-04',
-    time: '14:30 CET',
-    title: 'EE. UU. · Informe de Empleo No Agrícola (NFP) y Tasa de Paro',
+    title: 'Reserva Federal · Decisión de Tipos y Dot Plot (FOMC)',
     category: 'macro',
     impact: 'high',
     impactLabel: 'Alto Impacto',
-    description: 'El termómetro laboral oficial de Estados Unidos que guía las decisiones del FOMC sobre la economía y el dólar.',
-    assetTag: 'Global / EUR-USD',
+    description: 'Última reunión con proyecciones económicas (Dot Plot) de 2027.',
+    assetTag: 'S&P 500 / Oro / Dólar',
   },
+  // ── Banco Central Europeo (BCE) 2027 — fechas oficiales ──
   {
-    id: 'dca-indexa-dec-26',
-    date: '2026-12-07',
-    time: '08:30 CET',
-    title: 'Aportación Periódica DCA · Indexa Más Rentabilidad EPSV',
-    category: 'portfolio',
-    impact: 'portfolio',
-    impactLabel: 'Aportación Cartera',
-    description: 'Ejecución automática de la aportación mensual programada de 416,66 € en la cuenta EPSV (Indexa Capital).',
-    assetTag: 'Indexa EPSV (0192#0011)',
-    assetIsin: '0192#0011',
-  },
-  {
-    id: 'ecb-rate-dec-26',
-    date: '2026-12-10',
+    id: 'ecb-rate-feb-27',
+    date: '2027-02-04',
     time: '14:15 CET',
     title: 'BCE · Decisión de Tipos de Interés y Rueda de Prensa',
     category: 'macro',
     impact: 'high',
     impactLabel: 'Alto Impacto',
-    description: 'El Banco Central Europeo anuncia tipos de interés de la facilidad de depósito. Afecta directamente a la curva de rentabilidad de la renta fija y bonos soberanos.',
+    description: 'Primera decisión del año del Consejo de Gobierno del BCE sobre tipos de facilidad de depósito.',
+    assetTag: 'Euro 50 / Bonos España',
+    assetIsin: 'ES0000012411',
+  },
+  {
+    id: 'ecb-rate-mar-27',
+    date: '2027-03-18',
+    time: '14:15 CET',
+    title: 'BCE · Decisión de Tipos y Proyecciones Macro',
+    category: 'macro',
+    impact: 'high',
+    impactLabel: 'Alto Impacto',
+    description: 'Actualización trimestral de previsiones de inflación y PIB de la eurozona.',
+    assetTag: 'Euro 50 / Storm Bond',
+    assetIsin: 'LU0840158819',
+  },
+  {
+    id: 'ecb-rate-apr-27',
+    date: '2027-04-29',
+    time: '14:15 CEST',
+    title: 'BCE · Decisión de Tipos de Interés y Rueda de Prensa',
+    category: 'macro',
+    impact: 'high',
+    impactLabel: 'Alto Impacto',
+    description: 'Decisión de política monetaria del BCE con impacto en la curva de bonos soberanos y corporativos EUR.',
     assetTag: 'Bonos España / Renta Fija',
     assetIsin: 'ES0000012411',
   },
   {
-    id: 'fed-rate-dec-26',
-    date: '2026-12-16',
-    time: '20:00 CET',
-    title: 'Reserva Federal · Decisión de Tipos, Dot Plot y Conferencia de Powell',
+    id: 'ecb-rate-jun-27',
+    date: '2027-06-10',
+    time: '14:15 CEST',
+    title: 'BCE · Decisión de Tipos y Proyecciones Macro',
     category: 'macro',
     impact: 'high',
     impactLabel: 'Alto Impacto',
-    description: 'Reunión de fin de año de la Fed con actualización de proyecciones macroeconómicas. Impacto directo en Vanguard S&P 500, Oro y divisas.',
-    assetTag: 'S&P 500 / Oro / Dólar',
-    assetIsin: 'IE0032126645',
+    description: 'Nuevas proyecciones de inflación y crecimiento de la eurozona para 2027–2028.',
+    assetTag: 'Euro 50 / Bonos España',
   },
   {
-    id: 'fiscal-limit-epsv-26',
-    date: '2026-12-31',
-    time: '23:59 CET',
-    title: 'Límite Fiscal Anual IRPF · Aportaciones EPSV (País Vasco)',
-    category: 'portfolio',
-    impact: 'portfolio',
-    impactLabel: 'Plazo Fiscal',
-    description: 'Último día hábil para computar aportaciones deducibles en el IRPF del ejercicio 2026 (límite foral máximo de 5.000 € anuales a planes de previsión).',
-    assetTag: 'Fiscalidad / EPSV',
-    assetIsin: '0192#0011',
+    id: 'ecb-rate-jul-27',
+    date: '2027-07-22',
+    time: '14:15 CEST',
+    title: 'BCE · Decisión de Tipos de Interés y Rueda de Prensa',
+    category: 'macro',
+    impact: 'high',
+    impactLabel: 'Alto Impacto',
+    description: 'Evaluación estival del BCE sobre la transmisión monetaria en la zona euro.',
+    assetTag: 'Renta Fija EUR',
   },
   {
-    id: 'dca-indexa-jan-27',
-    date: '2027-01-07',
-    time: '08:30 CET',
-    title: 'Aportación Periódica DCA · Indexa Más Rentabilidad EPSV',
-    category: 'portfolio',
-    impact: 'portfolio',
-    impactLabel: 'Aportación Cartera',
-    description: 'Aportación mensual automática de 416,66 € para iniciar el ejercicio fiscal 2027.',
-    assetTag: 'Indexa EPSV (0192#0011)',
-    assetIsin: '0192#0011',
+    id: 'ecb-rate-sep-27',
+    date: '2027-09-09',
+    time: '14:15 CEST',
+    title: 'BCE · Decisión de Tipos y Proyecciones Macro',
+    category: 'macro',
+    impact: 'high',
+    impactLabel: 'Alto Impacto',
+    description: 'Revisión trimestral de proyecciones macroeconómicas del BCE.',
+    assetTag: 'Euro 50 / Renta Fija EUR',
   },
   {
-    id: 'coupon-bono-jul-27',
-    date: '2027-07-30',
-    time: '09:00 CET',
-    title: 'Cobro Cupón Anual 5,75% · Bonos del Estado Español 2032',
-    category: 'dividends',
-    impact: 'portfolio',
-    impactLabel: 'Cobro de Cupón',
-    description: 'Abono anual del cupón del 5,75% sobre 4.000,99 € nominales (~230,06 € brutos en cuenta de efectivo).',
-    assetTag: 'Bonos Gobierno (ES0000012411)',
-    assetIsin: 'ES0000012411',
+    id: 'ecb-rate-oct-27',
+    date: '2027-10-28',
+    time: '14:15 CEST',
+    title: 'BCE · Decisión de Tipos de Interés y Rueda de Prensa',
+    category: 'macro',
+    impact: 'high',
+    impactLabel: 'Alto Impacto',
+    description: 'Anuncio de tipos del BCE de otoño y conferencia de prensa.',
+    assetTag: 'Bonos España / Storm Bond',
+  },
+  {
+    id: 'ecb-rate-dec-27',
+    date: '2027-12-16',
+    time: '14:15 CET',
+    title: 'BCE · Decisión de Tipos y Proyecciones Macro',
+    category: 'macro',
+    impact: 'high',
+    impactLabel: 'Alto Impacto',
+    description: 'Última reunión del año del BCE con previsiones actualizadas.',
+    assetTag: 'Euro 50 / Bonos España',
   },
 ]
+
+const MONTH_NAMES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
+function toYmd(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function getNextBusinessDay(d: Date): Date {
+  const res = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  while (res.getDay() === 0 || res.getDay() === 6) {
+    res.setDate(res.getDate() + 1)
+  }
+  return res
+}
+
+function getLastBusinessDay(year: number, monthIdx: number): Date {
+  const res = new Date(year, monthIdx + 1, 0)
+  while (res.getDay() === 0 || res.getDay() === 6) {
+    res.setDate(res.getDate() - 1)
+  }
+  return res
+}
+
+function getNthWeekday(year: number, monthIdx: number, weekday: number, n: number): Date {
+  const first = new Date(year, monthIdx, 1)
+  const offset = (weekday - first.getDay() + 7) % 7
+  return new Date(year, monthIdx, 1 + offset + (n - 1) * 7)
+}
+
+/**
+ * Genera eventos periódicos automáticos (DCA mensual, cierres mensuales, revisiones trimestrales,
+ * NFP/CPI/Eurostat mensuales, límite fiscal anual EPSV y cupón anual Bono España) para que la
+ * agenda nunca quede vacía al avanzar el calendario.
+ */
+function generateRecurringEvents(monthsAhead = 8): AgendaEvent[] {
+  const events: AgendaEvent[] = []
+  const now = new Date()
+  const startYear = now.getFullYear()
+  const startMonth = now.getMonth()
+
+  for (let i = 0; i <= monthsAhead; i++) {
+    const dt = new Date(startYear, startMonth + i, 1)
+    const y = dt.getFullYear()
+    const m = dt.getMonth()
+    const mName = MONTH_NAMES_ES[m]
+    const ym = `${y}-${String(m + 1).padStart(2, '0')}`
+
+    // 1. Aportación mensual DCA Indexa EPSV (día 7 o siguiente hábil)
+    const dcaDate = getNextBusinessDay(new Date(y, m, 7))
+    events.push({
+      id: `rec-dca-indexa-${ym}`,
+      date: toYmd(dcaDate),
+      time: '08:30 CET',
+      title: `Aportación DCA · Indexa EPSV (${mName})`,
+      category: 'portfolio',
+      impact: 'portfolio',
+      impactLabel: 'Periódico Mensual',
+      description: `Ejecución automática de la aportación mensual programada de 416,66 € en Indexa Más Rentabilidad Acciones EPSV (tope foral 5.000 €/año).`,
+      assetTag: 'Indexa EPSV (0192#0011)',
+      assetIsin: '0192#0011',
+    })
+
+    // 2. EE. UU. · Informe de Empleo NFP (primer viernes de cada mes)
+    const nfpDate = getNthWeekday(y, m, 5, 1)
+    events.push({
+      id: `rec-nfp-${ym}`,
+      date: toYmd(nfpDate),
+      time: '14:30 CET',
+      title: `EE. UU. · Informe de Empleo (NFP) de ${mName}`,
+      category: 'macro',
+      impact: 'high',
+      impactLabel: 'Alto Impacto',
+      description: 'Dato mensual de creación de empleo no agrícola y paro en EE. UU. Guía clave para la Fed y el EUR/USD.',
+      assetTag: 'S&P 500 / EUR-USD',
+    })
+
+    // 3. EE. UU. · Inflación IPC (CPI) (segundo miércoles de cada mes)
+    const cpiDate = getNthWeekday(y, m, 3, 2)
+    events.push({
+      id: `rec-cpi-us-${ym}`,
+      date: toYmd(cpiDate),
+      time: '14:30 CET',
+      title: `EE. UU. · Inflación IPC (Core CPI) — ${mName}`,
+      category: 'macro',
+      impact: 'high',
+      impactLabel: 'Alto Impacto',
+      description: 'Lectura mensual de inflación subyacente y general en EE. UU. Impacto directo en Vanguard S&P 500, DNB Tech y bonos.',
+      assetTag: 'S&P 500 / DNB Tech',
+    })
+
+    // 4. Eurozona · IPC Preliminar Eurostat (último día hábil)
+    const lastBiz = getLastBusinessDay(y, m)
+    events.push({
+      id: `rec-cpi-eu-${ym}`,
+      date: toYmd(lastBiz),
+      time: '11:00 CET',
+      title: `Eurozona · IPC Preliminar Eurostat (${mName})`,
+      category: 'macro',
+      impact: 'medium',
+      impactLabel: 'Impacto Medio',
+      description: 'Estimación rápida mensual de inflación en la zona euro publicada por Eurostat.',
+      assetTag: 'Euro 50 / Bonos EUR',
+    })
+
+    // 5. Cierre contable y valoración mensual de fondos (último día hábil)
+    events.push({
+      id: `rec-close-${ym}`,
+      date: toYmd(lastBiz),
+      time: '20:00 CET',
+      title: `Cierre Mensual de Cartera y VLs (${mName})`,
+      category: 'portfolio',
+      impact: 'portfolio',
+      impactLabel: 'Periódico Mensual',
+      description: 'Foto contable de fin de mes con últimos valores liquidativos confirmados para todos los fondos y métricas TWR/TIR.',
+      assetTag: 'Toda la Cartera',
+    })
+
+    // 6. Revisión y rebalanceo trimestral (marzo, junio, septiembre, diciembre)
+    if (m === 2 || m === 5 || m === 8 || m === 11) {
+      const qNum = m / 3 + 0.333
+      const qLabel = `T${Math.round(qNum)}`
+      events.push({
+        id: `rec-rebal-${ym}`,
+        date: toYmd(lastBiz),
+        time: 'Todo el día',
+        title: `Revisión y Rebalanceo Trimestral (${qLabel} ${y})`,
+        category: 'portfolio',
+        impact: 'portfolio',
+        impactLabel: 'Periódico Trimestral',
+        description: 'Ventana recomendada para revisar pesos geográficos, comisiones y decidir traspasos sin caer en exceso de rotación.',
+        assetTag: 'Diversificación / Cartera',
+      })
+    }
+
+    // 7. Límite fiscal anual IRPF País Vasco (diciembre)
+    if (m === 11) {
+      events.push({
+        id: `rec-fiscal-epsv-${y}`,
+        date: `${y}-12-31`,
+        time: '23:59 CET',
+        title: `Límite Fiscal Anual IRPF · EPSV ${y} (País Vasco)`,
+        category: 'portfolio',
+        impact: 'portfolio',
+        impactLabel: 'Plazo Fiscal Anual',
+        description: `Último día para computar aportaciones deducibles en la renta foral de ${y} (máximo anual 5.000 € en EPSV).`,
+        assetTag: 'Fiscalidad / EPSV',
+        assetIsin: '0192#0011',
+      })
+    }
+
+    // 8. Cobro cupón anual 5,75% Bono España 2032 (30 de julio)
+    if (m === 6) {
+      events.push({
+        id: `rec-coupon-es32-${y}`,
+        date: `${y}-07-30`,
+        time: '09:00 CET',
+        title: 'Cobro Cupón Anual 5,75% · Bono España Jul 32',
+        category: 'dividends',
+        impact: 'portfolio',
+        impactLabel: 'Cupón Anual',
+        description: 'Abono anual del cupón del 5,75% sobre 3.546,79 € nominales (~203,94 € brutos en efectivo en Trade Republic).',
+        assetTag: 'Bonos Gobierno (ES0000012411)',
+        assetIsin: 'ES0000012411',
+      })
+    }
+  }
+
+  return events
+}
 
 function getDaysRemaining(targetDateStr: string): { days: number; label: string; isPast: boolean } {
   const now = new Date()
@@ -308,9 +513,10 @@ export const PortfolioAgendaCard: React.FC<{
     } catch {}
   }
 
-  // Combine and sort events chronologically
+  // Combine official calendar + dynamic recurring events + custom reminders chronologically
   const allEvents = useMemo(() => {
-    const combined = [...BASE_EVENTS, ...customEvents]
+    const recurring = generateRecurringEvents(8)
+    const combined = [...BASE_EVENTS, ...recurring, ...customEvents]
     return combined.sort((a, b) => a.date.localeCompare(b.date))
   }, [customEvents])
 
