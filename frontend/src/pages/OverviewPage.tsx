@@ -58,7 +58,6 @@ import { PositionDetailModal } from '@/components/positions/PositionDetailModal'
 import { TableSkeletonRows } from '@/components/ui/TableSkeleton'
 import { ExcelExportButton } from '@/components/ui/ExcelExportButton'
 import { PortfolioAgendaCard } from '@/components/agenda/PortfolioAgendaCard'
-import { SessionMoversBar } from '@/components/overview/SessionMoversBar'
 import { fmt, cn, getAssetColorMap, getAssetTypeStripeClasses, getConsensusNavDate, formatAssetDisplayName, getExpectedNavHour, isPositionPendingNavUpdate } from '@/lib/utils'
 import { isNativePlatform } from '@/api/config'
 import { useAppStore } from '@/store/appStore'
@@ -1684,14 +1683,6 @@ export function OverviewPage() {
           </div>
         </Card>
       </div>
-
-      {/* Motores de la Cartera (Atribución € Hoy / 7 Días) */}
-      <SessionMoversBar
-        positions={positions}
-        hoveredIsin={hoveredIsin}
-        onHoverIsin={setHoveredIsin}
-        onSelectPosition={(p) => setSelectedPosition(p)}
-      />
 
       {/* Posiciones en Cartera (Full Width with 2 Parallel Columns) */}
       <div style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto none auto 500px' }}>
