@@ -1,11 +1,16 @@
 import React, { useEffect, useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, TrendingUp, TrendingDown, ExternalLink, Globe } from 'lucide-react'
+import { X, TrendingUp, TrendingDown, ExternalLink, Globe, Calendar, Scale, ShieldCheck, Landmark } from 'lucide-react'
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 import { CompanyLogo } from '@/components/ui/CompanyLogo'
 import { AssetBadge, BrokerBadge } from '@/components/ui/Badge'
 import { fmt, cn, formatAssetDisplayName, getAssetOfficialDetails, getExpectedNavHour, isPositionPendingNavUpdate } from '@/lib/utils'
+import {
+  calculateBasqueSavingsTax,
+  classifyPositionTaxRegime,
+  computeSpanishBondAnalytics,
+} from '@/lib/taxAndBondEngine'
 import { useMarketHistory } from '@/api/queries'
 import type { Position } from '@/lib/mockData'
 
@@ -53,6 +58,8 @@ const FINECT_SLUGS: Record<string, string> = {
   'IE00B5BMR087': 'https://www.finect.com/etfs/ishares-core-sp-500-ucits-etf-acc',
   'ES0146309002': 'https://www.finect.com/fondos-inversion/ES0146309002-Horos_value_internacional_fi',
   'ES0140794001': 'https://www.finect.com/fondos-inversion/ES0140794001-Gamma_global_fi',
+  'IE0007201266': 'https://www.finect.com/fondos-inversion/IE0007201266-Vanguard_pacific_exjapan_stock_index_eur_acc',
+  'LU0840158819': 'https://www.finect.com/fondos-inversion/LU0840158819-Storm_fund_ii__storm_bond_rc_eur',
 }
 
 /**
@@ -106,6 +113,10 @@ const PRODUCT_GESTORA_URLS: Record<string, string> = {
   'IE00BYX5M476': 'https://www.fondosfidelity.es/',
   'IE00BYX5NH74': 'https://www.fondosfidelity.es/',
   'LU0261952682': 'https://www.fondosfidelity.es/',
+  'IE0007201266': 'https://www.es.vanguard/profesional/producto/fondo/renta-variable/9506/pacific-ex-japan-stock-index-fund-eur-acc',
+  'LU0840158819': 'https://stormcapital.no/storm-bond-fund/',
+  'ES0000012411': 'https://www.onvista.de/anleihen/SPANIEN-01-32-30-07-Anleihe-ES0000012411',
+  'BTC-EUR': 'https://www.coinbase.com/es/price/bitcoin',
 }
 
 /**
@@ -282,9 +293,33 @@ export const PositionDetailModal: React.FC<PositionDetailModalProps> = ({ positi
     return null
   }
 
-  const morningstarUrl = position ? getMorningstarUrl(position) : null
-  const finectUrl = position ? getFinectUrl(position) : null
+  const morningstarUrl = position && !['ES0000012411', 'BTC-EUR', 'CASH_TR_EUR', 'CASH_MYINVESTOR_EUR'].includes(position.isin)
+    ? getMorningstarUrl(position)
+    : null
+  const finectUrl = position && !['ES0000012411', 'BTC-EUR', 'CASH_TR_EUR', 'CASH_MYINVESTOR_EUR'].includes(position.isin)
+    ? getFinectUrl(position)
+    : null
   const officialProductUrl = position ? getOfficialProductUrl(position) : null
+  const bondAnalytics = useMemo(
+    () => (position ? computeSpanishBondAnalytics(position) : null),
+    [position]
+  )
+  const taxInfo = useMemo(() => {
+    if (!position) return null
+    const regime = classifyPositionTaxRegime(position)
+    const basque = calculateBasqueSavingsTax(position.unrealized_pnl || 0, position.current_value || 0)
+    return { regime, basque }
+  }, [position])
+  const isLiveQuoteAsset = Boolean(
+    position &&
+      (position.asset_type === 'etc' ||
+        position.asset_type === 'etf' ||
+        position.asset_type === 'stock' ||
+        position.asset_type === 'crypto' ||
+        position.isin === 'IE00B4ND3602' ||
+        position.isin === 'ES0000012411' ||
+        position.isin === 'BTC-EUR')
+  )
 
   return createPortal(
     <AnimatePresence>
@@ -436,22 +471,20 @@ export const PositionDetailModal: React.FC<PositionDetailModalProps> = ({ positi
                 {/* Precio Liquidativo */}
                 <div className="sm:text-center">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-0.5">
-                    {position.asset_type === 'etc' || position.asset_type === 'etf' || position.asset_type === 'stock' || position.isin === 'IE00B4ND3602'
-                      ? 'Cotización en Directo'
-                      : 'Precio Liquidativo (NAV)'}
+                    {isLiveQuoteAsset ? 'Cotización en Directo' : 'Precio Liquidativo (NAV)'}
                   </span>
                   <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white">
                     {fmt.price(
                       position.current_price,
                       cur,
-                      position.current_price && (position.current_price * 100) % 1 !== 0 ? 3 : 2
+                      position.current_price && (position.current_price * 100) % 1 !== 0 ? 4 : 2
                     )}
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 font-medium flex items-center gap-1.5 sm:justify-center">
-                    {position.asset_type === 'etc' || position.asset_type === 'etf' || position.asset_type === 'stock' || position.isin === 'IE00B4ND3602' ? (
+                    {isLiveQuoteAsset ? (
                       <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Bolsa en directo {position.quote_time ? `(${position.quote_time})` : 'hoy'}
+                        Tiempo real {position.quote_time ? `(${position.quote_time})` : 'hoy'}
                       </span>
                     ) : (
                       <span>
@@ -643,6 +676,108 @@ export const PositionDetailModal: React.FC<PositionDetailModalProps> = ({ positi
                 </span>
               </div>
             </div>
+
+            {/* Dedicated Fixed Income Analytics Panel (Spanish Sovereign Bond ES0000012411) */}
+            {bondAnalytics && (
+              <div data-private className="rounded-2xl bg-emerald-500/[0.04] dark:bg-emerald-500/[0.06] border border-emerald-500/25 p-3.5 mb-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Landmark className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                      Analítica Renta Fija Soberana · Cupón 5,75% Anual (ICMA Act/Act)
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                    Próximo cobro: {bondAnalytics.nextCouponDateStr} ({bondAnalytics.daysToNextCoupon} días)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="p-2.5 rounded-xl bg-white/80 dark:bg-black/20 border border-emerald-500/15">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                      Cupón Corrido Hoy
+                    </span>
+                    <span className="text-sm font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                      +{fmt.currency(bondAnalytics.accruedEur)}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                      {bondAnalytics.accruedPct.toFixed(2)}% del nominal ({bondAnalytics.cycleProgressPct}% ciclo)
+                    </span>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-white/80 dark:bg-black/20 border border-emerald-500/15">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                      Cupón Anual Fijo (30 Jul)
+                    </span>
+                    <span className="text-sm font-extrabold font-mono text-slate-900 dark:text-white mt-0.5 block">
+                      +{fmt.currency(bondAnalytics.annualGrossCouponEur)}/año
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                      Neto (19% ret.): +{fmt.currency(bondAnalytics.annualNetCouponEur)}
+                    </span>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-white/80 dark:bg-black/20 border border-emerald-500/15">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                      Precio Limpio vs Sucio
+                    </span>
+                    <span className="text-sm font-extrabold font-mono text-slate-900 dark:text-white mt-0.5 block">
+                      {bondAnalytics.cleanPricePct.toFixed(2)}% / {bondAnalytics.dirtyPricePct.toFixed(2)}%
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                      Nominal: {fmt.currency(bondAnalytics.nominalEur)}
+                    </span>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-white/80 dark:bg-black/20 border border-emerald-500/15">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                      TIR Mercado (YTM) · Duración
+                    </span>
+                    <span className="text-sm font-extrabold font-mono text-blue-600 dark:text-blue-400 mt-0.5 block">
+                      {bondAnalytics.ytmCurrentPct.toFixed(2)}% · {bondAnalytics.modifiedDurationYears.toFixed(1)}a
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                      TIR compra: {bondAnalytics.ytmPurchasePct.toFixed(2)}% · -50pb BCE: +{fmt.currency(bondAnalytics.rateCut50bpGainEur)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Basque Country Fiscal Impact & Liquidation Strip */}
+            {taxInfo && taxInfo.regime.regime !== 'cash' && (
+              <div data-private className="rounded-xl bg-slate-50 dark:bg-white/[0.025] border border-slate-200/80 dark:border-white/[0.05] px-3.5 py-2.5 mb-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Scale className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                  <span className="font-bold text-slate-800 dark:text-slate-200 shrink-0">
+                    {taxInfo.regime.badgeLabel}:
+                  </span>
+                  <span className="text-slate-600 dark:text-slate-400 truncate">
+                    {taxInfo.regime.shortDesc}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 font-mono shrink-0">
+                  {(position.unrealized_pnl || 0) >= 0 ? (
+                    <>
+                      <span className="text-slate-500 dark:text-slate-400">
+                        {taxInfo.regime.regime === 'traspasable' ? 'Peaje si vendes (0€ en traspaso):' : 'IRPF Ahorro si vendes:'}
+                      </span>
+                      <span className="font-bold text-rose-600 dark:text-rose-400">
+                        -{fmt.currency(taxInfo.basque.taxAmount)}
+                      </span>
+                      <span className="text-slate-400">·</span>
+                      <span className="font-extrabold text-slate-900 dark:text-white">
+                        Neto {fmt.currency(taxInfo.basque.netProceedsAfterTax)}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      Crédito fiscal compensable (4 años): +{fmt.currency(taxInfo.basque.lossCarryForwardCredit)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* External Links */}
             <div className="flex items-center gap-2 flex-wrap">

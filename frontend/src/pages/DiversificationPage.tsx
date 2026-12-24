@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Globe, PieChart, Sparkles, ShieldCheck, ScanSearch } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { DiversificationDashboard } from '@/components/analytics/DiversificationDashboard'
+import { TargetPortfolioRebalancerCard } from '@/components/analytics/TargetPortfolioRebalancerCard'
 import { SuperSectorsTriangleCard } from '@/components/analytics/SuperSectorsTriangleCard'
 import { MarketSectorEvolutionCard } from '@/components/market/MarketSectorEvolutionCard'
 import { usePositions, useMarketQuotes } from '@/api/queries'
@@ -58,6 +59,11 @@ export function DiversificationPage() {
 
       {/* Main Diversification Dashboard Component */}
       <DiversificationDashboard positions={positions} isLoading={isLoading} />
+
+      {/* Planificador de Pesos Objetivo y Órdenes de Rebalanceo por Fondo Concreto (ISIN) */}
+      {positions.length > 0 && (
+        <TargetPortfolioRebalancerCard positions={positions} />
+      )}
 
       {/* Triángulo de SuperSectores Morningstar (Cíclico, Sensible, Defensivo) */}
       <SuperSectorsTriangleCard data={report.superSectorsDetail} />

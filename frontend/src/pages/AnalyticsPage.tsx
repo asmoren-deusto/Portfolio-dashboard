@@ -38,6 +38,7 @@ import { CompoundProjectionCard } from '@/components/analytics/CompoundProjectio
 import { FundCorrelationMatrixCard } from '@/components/analytics/FundCorrelationMatrixCard'
 import { RiskReturnScatterCard } from '@/components/analytics/RiskReturnScatterCard'
 import { MptStatsCard } from '@/components/analytics/MptStatsCard'
+import { MoneyWeightedReturnCard } from '@/components/analytics/MoneyWeightedReturnCard'
 import { fmt, cn, formatAssetDisplayName } from '@/lib/utils'
 import { useAnalytics, usePositions, useBenchmarkComparison, usePerformance } from '@/api/queries'
 import { useAppStore } from '@/store/appStore'
@@ -672,6 +673,8 @@ export function AnalyticsPage() {
       </div>
 
       {/* Matriz de Rendimientos Mensuales */}
+      <MoneyWeightedReturnCard />
+
       <Card delay={0.28} loading={analyticsFetching}>
         <CardHeader>
           <div className="flex items-center gap-2">

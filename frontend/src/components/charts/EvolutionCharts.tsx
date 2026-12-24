@@ -175,6 +175,12 @@ export function GlowSplineChart({
   const isDark = theme === 'dark'
   const [hoveredYm, setHoveredYm] = useState<string | null>(null)
   const [cursorYm, setCursorYm] = useState<string | null>(null)
+  const [zoomedYm, setZoomedYm] = useState<string | null>(null)
+
+  // Reset zoomed month whenever the global period / data range changes
+  React.useEffect(() => {
+    setZoomedYm(null)
+  }, [data.length, data[0]?.date])
 
   // Use cached 2y series so edge months always display their exact official full-month TWR
   const { data: fullHistory = [] } = usePerformance('2y', '2025-01-01')
@@ -326,6 +332,35 @@ export function GlowSplineChart({
     [hoveredYm, monthSegments]
   )
 
+  const zoomedSeg = useMemo(
+    () => (zoomedYm ? monthSegments.find((s) => s.ym === zoomedYm) ?? null : null),
+    [zoomedYm, monthSegments]
+  )
+
+  const activeBannerSeg = hoveredSeg || zoomedSeg
+
+  // When zoomed into a specific month, filter series to that month (including last day of prior month as baseline)
+  const activePlotData = useMemo(() => {
+    if (!zoomedYm) return chartData
+    const firstIdx = chartData.findIndex((p) => p.ym === zoomedYm)
+    if (firstIdx === -1) return chartData
+    const startIdx = Math.max(0, firstIdx - 1)
+    let endIdx = firstIdx
+    while (endIdx + 1 < chartData.length && chartData[endIdx + 1].ym === zoomedYm) {
+      endIdx++
+    }
+    const slice = chartData.slice(startIdx, endIdx + 1)
+    if (slice.length < 2) return chartData
+    const baseVal = slice[0].value || 1
+    return slice.map((pt) => {
+      const mRetPct = ((pt.value - baseVal) / baseVal) * 100
+      return {
+        ...pt,
+        displayVal: chartMode === 'percent' ? mRetPct : pt.value,
+      }
+    })
+  }, [chartData, zoomedYm, chartMode])
+
   const getPillTone = (val: number, active: boolean, isHighlighted: boolean) => {
     if (!active) {
       return 'bg-slate-100/40 dark:bg-white/[0.015] text-slate-400 dark:text-slate-600'
@@ -363,47 +398,66 @@ export function GlowSplineChart({
   return (
     <div className="w-full flex flex-col">
       <div style={{ height }} className="w-full relative select-none">
-        {/* Floating Month Detail Pill inside top-left of chart when hovering a month pill */}
+        {/* Floating Month Detail / Active Zoom Pill inside top-left of chart */}
         <AnimatePresence>
-          {hoveredSeg && hoveredSeg.active && (
+          {activeBannerSeg && activeBannerSeg.active && (
             <motion.div
               initial={{ opacity: 0, y: -3 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -3 }}
               transition={{ duration: 0.12 }}
-              className="pointer-events-none absolute top-1.5 left-1.5 z-20 flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-[#1c1c1f]/95 backdrop-blur-md border border-slate-200/90 dark:border-white/12 shadow-md text-[11px]"
+              className={cn(
+                'absolute top-1.5 left-2 z-20 flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-[#1c1c1f]/95 backdrop-blur-md border border-slate-200/90 dark:border-white/12 shadow-md text-[11px]',
+                zoomedSeg ? 'pointer-events-auto' : 'pointer-events-none'
+              )}
             >
               <span className="font-bold text-slate-800 dark:text-slate-100">
-                {hoveredSeg.fullLabel}
+                {activeBannerSeg.fullLabel}
               </span>
               <span
                 className={cn(
                   'font-mono font-extrabold px-1.5 py-0.2 rounded',
-                  hoveredSeg.returnPct >= 0
+                  activeBannerSeg.returnPct >= 0
                     ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
                     : 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
                 )}
               >
-                {fmtMonthPct(hoveredSeg.returnPct, 2)}
+                {fmtMonthPct(activeBannerSeg.returnPct, 2)}
               </span>
               <span
                 className={cn(
                   'font-mono font-bold',
-                  hoveredSeg.pnlEur >= 0
+                  activeBannerSeg.pnlEur >= 0
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-rose-600 dark:text-rose-400'
                 )}
               >
-                {hoveredSeg.pnlEur >= 0 ? '+' : ''}
-                {fmt.currency(hoveredSeg.pnlEur)}
+                {activeBannerSeg.pnlEur >= 0 ? '+' : ''}
+                {fmt.currency(activeBannerSeg.pnlEur)}
               </span>
+              {Math.abs(activeBannerSeg.inflowEur) >= 1 && (
+                <span className="hidden sm:inline font-mono text-[10.5px] font-semibold text-indigo-600 dark:text-indigo-400">
+                  · Aporte {activeBannerSeg.inflowEur >= 0 ? '+' : ''}
+                  {fmt.currency(activeBannerSeg.inflowEur)}
+                </span>
+              )}
+              {zoomedSeg && (
+                <button
+                  type="button"
+                  onClick={() => setZoomedYm(null)}
+                  className="ml-1 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-[10px] font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                  title="Salir del zoom mensual y volver al periodo completo"
+                >
+                  ✕ Ver todo
+                </button>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
 
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
-            data={chartData}
+            data={activePlotData}
             margin={{
               top: 10,
               right: showIntegratedRibbon ? 8 : 12,
@@ -445,6 +499,7 @@ export function GlowSplineChart({
 
             {/* Subtle vertical month-boundary dividers connecting the curve to the monthly pills */}
             {showIntegratedRibbon &&
+              !zoomedSeg &&
               monthSegments.slice(1).map((seg) => (
                 <ReferenceLine
                   key={`mdiv-${seg.ym}`}
@@ -455,7 +510,7 @@ export function GlowSplineChart({
               ))}
 
             {/* Highlighted vertical slice on the curve when hovering a month pill */}
-            {showIntegratedRibbon && hoveredSeg && (
+            {showIntegratedRibbon && !zoomedSeg && hoveredSeg && (
               <ReferenceArea
                 x1={hoveredSeg.x1Date}
                 x2={hoveredSeg.x2Date}
@@ -548,22 +603,29 @@ export function GlowSplineChart({
               return (
                 <div
                   key={seg.ym}
+                  onClick={() => seg.active && setZoomedYm((prev) => (prev === seg.ym ? null : seg.ym))}
                   onMouseEnter={() => setHoveredYm(seg.ym)}
                   onMouseLeave={() => setHoveredYm(null)}
                   style={{ left: `${seg.leftPct}%`, width: `${seg.widthPct}%` }}
                   title={
                     seg.active
-                      ? `${seg.fullLabel}: ${fmtMonthPct(seg.returnPct, 2)} (${seg.pnlEur >= 0 ? '+' : ''}${fmt.currency(seg.pnlEur)})`
+                      ? `${seg.fullLabel}: ${fmtMonthPct(seg.returnPct, 2)} (${seg.pnlEur >= 0 ? '+' : ''}${fmt.currency(seg.pnlEur)}) · Haz clic para hacer zoom en el mes`
                       : `${seg.fullLabel}: Sin actividad`
                   }
                   className={cn(
-                    'absolute top-0 bottom-0 flex flex-row items-center transition-colors duration-150 cursor-default overflow-hidden',
+                    'absolute top-0 bottom-0 flex flex-row items-center transition-colors duration-150 overflow-hidden',
+                    seg.active ? 'cursor-pointer' : 'cursor-default',
+                    zoomedYm === seg.ym &&
+                      (seg.returnPct >= 0
+                        ? 'border-t-2 border-t-emerald-500'
+                        : 'border-t-2 border-t-rose-500'),
+                    zoomedYm && zoomedYm !== seg.ym && 'opacity-55 hover:opacity-90',
                     isWidePeriod
                       ? 'justify-between px-4 sm:px-6 gap-2'
                       : isDenseMultiYear
                         ? 'justify-between px-1.5 xl:px-2 gap-0.5'
                         : 'justify-between px-1.5 xl:px-2.5 2xl:px-3 gap-1',
-                    getPillTone(seg.returnPct, seg.active, isHighlighted)
+                    getPillTone(seg.returnPct, seg.active, isHighlighted || zoomedYm === seg.ym)
                   )}
                 >
                   <span

@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/Card'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { AssetBadge, BrokerBadge, PnlBadge, getAssetTypeRank } from '@/components/ui/Badge'
 import { PositionDetailModal } from '@/components/positions/PositionDetailModal'
+import { TaxEfficiencyCard } from '@/components/positions/TaxEfficiencyCard'
 import { PortfolioAttributionCard } from '@/components/analytics/PortfolioAttributionCard'
 import { TableSkeletonRows, CardSkeletonGrid } from '@/components/ui/TableSkeleton'
 import { ExcelExportButton } from '@/components/ui/ExcelExportButton'
@@ -216,6 +217,14 @@ export function PositionsPage() {
           positions={positions}
           onSelectPosition={(p) => setSelectedPosition(p)}
           defaultTab="quadrant"
+        />
+      )}
+
+      {/* Inteligencia Fiscal Foral País Vasco, Simulador Venta vs Traspaso y Optimización EPSV */}
+      {positions.length > 0 && (
+        <TaxEfficiencyCard
+          positions={positions}
+          onSelectPosition={(p) => setSelectedPosition(p)}
         />
       )}
 
