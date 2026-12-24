@@ -407,6 +407,22 @@ export function isPositionPendingNavUpdate(
     return false
   }
 
+  // Indexa EPSV (0192#0011) publishes on T+1 afternoon (~16:00 CET) for the prior session,
+  // so before 16:00 on a business day its latest published NAV is expected to be T-2.
+  if (pos.isin === '0192#0011' || pos.isin?.startsWith('0192')) {
+    const prevBiz = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0)
+    const stepsBack = now.getHours() < 16 ? 2 : 1
+    let counted = 0
+    while (counted < stepsBack) {
+      prevBiz.setDate(prevBiz.getDate() - 1)
+      if (prevBiz.getDay() !== 0 && prevBiz.getDay() !== 6) counted++
+    }
+    const minExpected = `${prevBiz.getFullYear()}-${String(prevBiz.getMonth() + 1).padStart(2, '0')}-${String(prevBiz.getDate()).padStart(2, '0')}`
+    if (pDate >= minExpected) {
+      return false
+    }
+  }
+
   // If any other position or consensus has advanced to today (or latestNavDate), and this position is behind:
   if (latestNavDate && pDate < latestNavDate) {
     return true

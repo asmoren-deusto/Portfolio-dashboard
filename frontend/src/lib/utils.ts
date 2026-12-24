@@ -37,6 +37,124 @@ export const PALETTE_DARK = [
 
 export const PALETTE = PALETTE_LIGHT
 
+export type AssetFamily = 'equity_fund' | 'epsv' | 'fixed_income' | 'cash' | 'crypto' | 'commodity' | 'stock'
+
+const FIXED_INCOME_ISINS = new Set(['ES0000012411', 'LU0840158819', 'LU1623762843', 'ES0140794001', 'LU0840158496', 'LU1915698069'])
+const CASH_ISINS = new Set(['CASH_TR_EUR', 'CASH_MYINVESTOR_EUR', 'CASH_TRASPASO', 'FR0000989626', 'ES0113900J37'])
+
+export function getAssetFamily(pos: { isin?: string; name?: string; asset_type?: string | null }): AssetFamily {
+  const isin = (pos.isin || '').toUpperCase()
+  const type = (pos.asset_type || '').toLowerCase()
+  const name = (pos.name || '').toLowerCase()
+
+  if (type === 'crypto' || isin.startsWith('BTC') || name.includes('bitcoin')) return 'crypto'
+  if (type === 'cash' || isin.startsWith('CASH') || CASH_ISINS.has(isin) || name.includes('liquidez') || name.includes('monetario') || name.includes('trésorerie')) return 'cash'
+  if (type === 'epsv' || isin.startsWith('0192') || isin === '0201G' || name.includes('epsv')) return 'epsv'
+  if (type === 'bond' || FIXED_INCOME_ISINS.has(isin) || name.includes('bond') || name.includes('bono') || name.includes('credit') || name.includes('renta fija')) return 'fixed_income'
+  if (type === 'etc' || isin === 'IE00B4ND3602' || name.includes('gold') || name.includes('oro')) return 'commodity'
+  if (type === 'stock') return 'stock'
+  return 'equity_fund'
+}
+
+const FAMILY_PALETTE_LIGHT: Record<AssetFamily, string[]> = {
+  equity_fund:  ['#2563eb', '#3b82f6', '#0ea5e9', '#4f46e5', '#6366f1', '#0284c7', '#60a5fa', '#818cf8'],
+  epsv:         ['#0d9488', '#14b8a6', '#06b6d4'],
+  fixed_income: ['#059669', '#10b981', '#34d399', '#047857'],
+  cash:         ['#64748b', '#94a3b8', '#475569'],
+  crypto:       ['#F7931A', '#ea580c', '#fb923c'],
+  commodity:    ['#d97706', '#f59e0b', '#b45309'],
+  stock:        ['#7c3aed', '#8b5cf6', '#a855f7'],
+}
+
+const FAMILY_PALETTE_DARK: Record<AssetFamily, string[]> = {
+  equity_fund:  ['#3b82f6', '#60a5fa', '#38bdf8', '#6366f1', '#818cf8', '#0ea5e9', '#2563eb', '#93c5fd'],
+  epsv:         ['#14b8a6', '#2dd4bf', '#22d3ee'],
+  fixed_income: ['#10b981', '#34d399', '#6ee7b7', '#059669'],
+  cash:         ['#94a3b8', '#64748b', '#cbd5e1'],
+  crypto:       ['#F7931A', '#fb923c', '#f59e0b'],
+  commodity:    ['#f59e0b', '#fbbf24', '#d97706'],
+  stock:        ['#8b5cf6', '#a78bfa', '#c084fc'],
+}
+
+export function getAssetTypeColor(type: string, theme: 'light' | 'dark' = 'light'): string {
+  const pal = theme === 'dark' ? FAMILY_PALETTE_DARK : FAMILY_PALETTE_LIGHT
+  switch ((type || '').toLowerCase()) {
+    case 'epsv': return pal.epsv[0]
+    case 'bond': return pal.fixed_income[0]
+    case 'cash': return pal.cash[0]
+    case 'crypto': return pal.crypto[0]
+    case 'etc': return pal.commodity[0]
+    case 'stock': return pal.stock[0]
+    case 'etf': return pal.equity_fund[2]
+    default: return pal.equity_fund[0]
+  }
+}
+
+/**
+ * Single source of truth for asset colors shared across Overview donut chart,
+ * table dots, and mini-donuts. Assets of the same type share a cohesive color family.
+ */
+export function getAssetColorMap(
+  positions: Array<{ isin: string; name?: string; asset_type?: string | null; current_value?: number }>,
+  theme: 'light' | 'dark' = 'light'
+): Record<string, string> {
+  const pal = theme === 'dark' ? FAMILY_PALETTE_DARK : FAMILY_PALETTE_LIGHT
+  const counters: Record<AssetFamily, number> = {
+    equity_fund: 0, epsv: 0, fixed_income: 0, cash: 0, crypto: 0, commodity: 0, stock: 0,
+  }
+  const map: Record<string, string> = {}
+  // Sort deterministically by value desc so largest positions always receive the primary shade
+  const ordered = [...positions].sort((a, b) => (b.current_value ?? 0) - (a.current_value ?? 0))
+  for (const p of ordered) {
+    const fam = getAssetFamily(p)
+    if (fam === 'crypto' && (p.isin === 'BTC-EUR' || p.isin.toUpperCase().startsWith('BTC'))) {
+      map[p.isin] = '#F7931A'
+    } else {
+      const shades = pal[fam]
+      map[p.isin] = shades[counters[fam] % shades.length]
+      counters[fam]++
+    }
+  }
+  return map
+}
+
+export function getAssetTypeStripeClasses(
+  pos: { isin?: string; name?: string; asset_type?: string | null },
+  isUpdated = false
+): string {
+  const fam = getAssetFamily(pos)
+  switch (fam) {
+    case 'epsv':
+      return isUpdated
+        ? 'bg-teal-500 shadow-[0_0_2.5px_rgba(20,184,166,0.3)]'
+        : 'bg-teal-300/60 dark:bg-teal-500/30'
+    case 'fixed_income':
+      return isUpdated
+        ? 'bg-emerald-500 shadow-[0_0_2.5px_rgba(16,185,129,0.3)]'
+        : 'bg-emerald-300/60 dark:bg-emerald-500/30'
+    case 'cash':
+      return isUpdated
+        ? 'bg-slate-500 shadow-[0_0_2.5px_rgba(100,116,139,0.25)]'
+        : 'bg-slate-300/60 dark:bg-slate-500/30'
+    case 'crypto':
+      return isUpdated
+        ? 'bg-[#F7931A] shadow-[0_0_2.5px_rgba(247,147,26,0.35)]'
+        : 'bg-orange-300/60 dark:bg-orange-500/30'
+    case 'commodity':
+      return isUpdated
+        ? 'bg-amber-500 shadow-[0_0_2.5px_rgba(245,158,11,0.3)]'
+        : 'bg-amber-300/60 dark:bg-amber-500/30'
+    case 'stock':
+      return isUpdated
+        ? 'bg-violet-500 shadow-[0_0_2.5px_rgba(139,92,246,0.3)]'
+        : 'bg-violet-300/60 dark:bg-violet-500/30'
+    default:
+      return isUpdated
+        ? 'bg-blue-500 shadow-[0_0_2.5px_rgba(59,130,246,0.3)]'
+        : 'bg-blue-300/60 dark:bg-blue-500/30'
+  }
+}
+
 export const ASSET_TYPE_LABELS: Record<string, string> = {
   fund: 'Fondo de Inversión',
   epsv: 'Plan de Previsión (EPSV)',

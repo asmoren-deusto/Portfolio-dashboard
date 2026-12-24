@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
-import { PALETTE_LIGHT, PALETTE_DARK, fmt } from '@/lib/utils'
+import { PALETTE_LIGHT, PALETTE_DARK, fmt, getAssetColorMap, getAssetTypeColor } from '@/lib/utils'
 import { useAppStore } from '@/store/appStore'
 import type { Position } from '@/lib/mockData'
 import { analyzePortfolioDiversification, resolveAssetTaxonomy } from '@/lib/diversificationEngine'
@@ -37,6 +37,7 @@ export function AllocationChart({
   const selectedBroker = useAppStore((s) => s.selectedBroker)
   const refreshAnimKey = useAppStore((s) => s.refreshAnimKey)
   const palette = theme === 'dark' ? PALETTE_DARK : PALETTE_LIGHT
+  const assetColorMap = getAssetColorMap(positions, theme)
 
   const chartHeight = height ?? (showLegend ? 235 : 295)
   const isCompact = chartHeight <= 265
@@ -81,6 +82,7 @@ export function AllocationChart({
         fullName: label,
         value: v,
         pct: totalGroup > 0 ? (v / totalGroup) * 100 : 0,
+        color: getAssetTypeColor(k, theme),
       }
     })
   } else if (mode === 'broker') {
@@ -117,6 +119,7 @@ export function AllocationChart({
       fullName: p.name || p.isin,
       value: p.current_value ?? 0,
       pct: p.weight ?? 0,
+      color: assetColorMap[p.isin],
     }))
   }
 

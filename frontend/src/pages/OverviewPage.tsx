@@ -58,7 +58,7 @@ import { PositionDetailModal } from '@/components/positions/PositionDetailModal'
 import { TableSkeletonRows } from '@/components/ui/TableSkeleton'
 import { ExcelExportButton } from '@/components/ui/ExcelExportButton'
 import { PortfolioAgendaCard } from '@/components/agenda/PortfolioAgendaCard'
-import { fmt, cn, PALETTE_LIGHT, PALETTE_DARK, getConsensusNavDate, formatAssetDisplayName, getExpectedNavHour, isPositionPendingNavUpdate } from '@/lib/utils'
+import { fmt, cn, getAssetColorMap, getAssetTypeStripeClasses, getConsensusNavDate, formatAssetDisplayName, getExpectedNavHour, isPositionPendingNavUpdate } from '@/lib/utils'
 import { isNativePlatform } from '@/api/config'
 import { useAppStore } from '@/store/appStore'
 
@@ -93,39 +93,6 @@ const PERIOD_LABELS: Record<string, string> = {
   '5y': 'Todo',
 }
 
-
-function getBrokerStripeClasses(broker?: string | null, isUpdated = false): string {
-  const raw = (broker || '').toLowerCase().replace(/[^a-z0-9]/g, '')
-  if (raw.includes('indexa')) {
-    return isUpdated
-      ? 'bg-amber-500 shadow-[0_0_2.5px_rgba(245,158,11,0.25)]'
-      : 'bg-amber-300/60 dark:bg-amber-500/30'
-  }
-  if (raw.includes('traderepublic') || raw.includes('trade_republic') || raw.includes('tr')) {
-    return isUpdated
-      ? 'bg-violet-500 shadow-[0_0_2.5px_rgba(139,92,246,0.25)]'
-      : 'bg-violet-300/60 dark:bg-violet-500/30'
-  }
-  if (raw.includes('bbva')) {
-    return isUpdated
-      ? 'bg-emerald-500 shadow-[0_0_2.5px_rgba(16,185,129,0.25)]'
-      : 'bg-emerald-300/60 dark:bg-emerald-500/30'
-  }
-  if (raw.includes('kutxa')) {
-    return isUpdated
-      ? 'bg-rose-500 shadow-[0_0_2.5px_rgba(244,63,94,0.25)]'
-      : 'bg-rose-300/60 dark:bg-rose-500/30'
-  }
-  if (raw.includes('scalable')) {
-    return isUpdated
-      ? 'bg-cyan-500 shadow-[0_0_2.5px_rgba(6,182,212,0.25)]'
-      : 'bg-cyan-300/60 dark:bg-cyan-500/30'
-  }
-  // Default to MyInvestor (Blue)
-  return isUpdated
-    ? 'bg-blue-500 shadow-[0_0_2.5px_rgba(59,130,246,0.25)]'
-    : 'bg-blue-300/60 dark:bg-blue-500/30'
-}
 
 export function OverviewPage() {
   const { currentUser, period, theme, isRefreshingPrices, selectedBroker, setSelectedBroker, refreshAnimKey } = useAppStore()
@@ -174,18 +141,7 @@ export function OverviewPage() {
   const { data: summary, isFetching: summaryFetching } = usePortfolioSummary()
   const { data: positions = [], isLoading: positionsLoading, isFetching: positionsFetching } = usePositions()
 
-  const palette = theme === 'dark' ? PALETTE_DARK : PALETTE_LIGHT
-  const assetColorMap = useMemo(() => {
-    const map: Record<string, string> = {}
-    positions.forEach((p, idx) => {
-      if (p.isin === 'BTC-EUR' || (p.isin || '').toUpperCase().startsWith('BTC')) {
-        map[p.isin] = '#F7931A'
-      } else {
-        map[p.isin] = palette[idx % palette.length]
-      }
-    })
-    return map
-  }, [positions, palette])
+  const assetColorMap = useMemo(() => getAssetColorMap(positions, theme), [positions, theme])
   const [positionsSortBy, setPositionsSortBy] = useState<'broker' | 'type' | 'value' | 'pnl' | 'day'>('broker')
 
   const sortedPositions = useMemo(
@@ -1325,7 +1281,7 @@ export function OverviewPage() {
                       height={260}
                     />
                   </motion.div>
-                
+
                 ) : (
                   <motion.div
                     key="heatmap"
@@ -1731,288 +1687,91 @@ export function OverviewPage() {
       {/* Posiciones en Cartera (Full Width with 2 Parallel Columns) */}
       <div style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto none auto 500px' }}>
         <Card className="w-full" delay={0.3} loading={isRefreshingPrices}>
-        <CardHeader className="flex-wrap gap-2 py-3">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
-              <Layers className="w-4 h-4" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <CardTitle>Posiciones en Cartera</CardTitle>
-              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden lg:inline">
-                • Color lateral = Entidad (tono vivo: NAV al día · claro: pendiente)
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 ml-auto">
-            {/* Interactive Quick-Sort Pills */}
-            <div className="hidden sm:flex items-center h-8 rounded-lg border border-slate-200/90 dark:border-white/[0.08] bg-slate-100/90 dark:bg-[#202022] p-0.5 shrink-0">
-              {(
-                [
-                  { id: 'broker', label: 'Entidad', title: 'Agrupar por entidad y valor' },
-                  { id: 'type', label: 'Tipo', title: 'Agrupar por tipo de activo (Fondo RV, EPSV, Fondo RF, Bono, Liquidez)' },
-                  { id: 'value', label: 'Valor €', title: 'Ordenar de mayor a menor valor actual' },
-                  { id: 'pnl', label: 'Plusvalía', title: 'Ordenar por mayor ganancia acumulada' },
-                  { id: 'day', label: 'Día 1D%', title: 'Ordenar por mejor rendimiento diario' },
-                ] as const
-              ).map((opt) => {
-                const active = positionsSortBy === opt.id
-                return (
-                  <motion.button
-                    key={opt.id}
-                    type="button"
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => setPositionsSortBy(opt.id)}
-                    title={opt.title}
-                    className={cn(
-                      'relative h-7 px-2.5 text-xs font-semibold rounded-md transition-colors cursor-pointer flex items-center justify-center',
-                      active
-                        ? 'text-slate-900 dark:text-white font-bold'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                    )}
-                  >
-                    {active && (
-                      <motion.div
-                        layoutId="overviewPosSortPill"
-                        className="absolute inset-0 rounded-md bg-white dark:bg-[#323235] dark:border dark:border-white/10 shadow-2xs"
-                        transition={{ type: 'spring', bounce: 0.15, duration: 0.28 }}
-                      />
-                    )}
-                    <span className="relative z-10">{opt.label}</span>
-                  </motion.button>
-                )
-              })}
+          <CardHeader className="flex-wrap gap-2 py-3">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div className="flex items-baseline gap-2">
+                <CardTitle>Posiciones en Cartera</CardTitle>
+                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden lg:inline">
+                  • Color lateral = Tipo de activo (tono vivo: al día · claro: pendiente)
+                </span>
+              </div>
             </div>
 
-            <ExcelExportButton
-              type="positions"
-              label="Excel"
-              title="Descargar posiciones en Excel (.xlsx) con costes, valores y rentabilidades"
-            />
-
-            <Link
-              to="/positions"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] border border-slate-200/80 dark:border-white/[0.08]"
-            >
-              <span>Ver todas ({positions.length})</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </CardHeader>
-
-        {/* Dynamic Parallel Columns Grid (switches cleanly to full-width if <= 5 positions to avoid empty column) */}
-        {(() => {
-          const overviewPositions = sortedPositions
-          const hasSecondColumn = overviewPositions.length > 5
-          const splitIndex = hasSecondColumn ? Math.ceil(overviewPositions.length / 2) : overviewPositions.length
-          const col1Positions = overviewPositions.slice(0, splitIndex)
-          const col2Positions = hasSecondColumn ? overviewPositions.slice(splitIndex) : []
-
-          return (
-            <div className={cn(
-              "overflow-hidden transition-all duration-200 pb-2.5",
-              hasSecondColumn
-                ? "grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-200/80 dark:divide-white/[0.04]"
-                : "w-full"
-            )}>
-              {/* Column 1: Top Positions */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                    <colgroup>
-                      <col className="w-6 sm:w-7 shrink-0" />
-                      <col className="w-[35%] min-w-[185px]" />
-                      <col className="w-[12%] min-w-[74px]" />
-                      <col className="w-[11%] min-w-[70px]" />
-                      <col className="w-[17%] min-w-[98px]" />
-                      <col className="w-[12%] min-w-[72px]" />
-                      <col className="w-[13%] min-w-[72px]" />
-                    </colgroup>
-                  <thead>
-                    <tr className="border-b border-slate-200/90 dark:border-white/[0.05] bg-slate-50/70 dark:bg-white/[0.01] text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      <th className="py-1.5 pl-3 pr-1 text-center w-6 text-slate-400 whitespace-nowrap">#</th>
-                      <th className="py-1.5 px-2.5 whitespace-nowrap">Activo / Fondo</th>
-                      <th className="py-1.5 px-2 text-right whitespace-nowrap">NAV</th>
-                      <th className="py-1.5 px-2 text-right whitespace-nowrap">Día/Sem</th>
-                      <th className="py-1.5 px-2 text-right whitespace-nowrap">{isNativePlatform() ? 'Valor' : 'Valor Actual'}</th>
-                      <th className="py-1.5 px-2 text-right whitespace-nowrap">Ganancia</th>
-                      <th className="py-1.5 pr-3 pl-1.5 text-right whitespace-nowrap">Peso</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-white/[0.03]">
-                    {positionsLoading && positions.length === 0 ? (
-                      <TableSkeletonRows rows={5} cols={7} />
-                    ) : (
-                      col1Positions.map((p) => {
-                        const isRowHovered = hoveredIsin === p.isin
-                        const assetColor = assetColorMap[p.isin]
-                        const pDate = p.price_date || p.last_updated
-                        const isLive = p.asset_type === 'etc' || p.asset_type === 'etf' || p.asset_type === 'stock' || p.asset_type === 'crypto' || p.isin === 'IE00B4ND3602' || p.isin === 'US67066G1040' || p.isin === 'ES0000012411' || p.isin === 'BTC-EUR'
-                        const isUpdated = isLive || Boolean(latestNavDate && pDate && pDate >= latestNavDate)
-                        const isPendingNav = !isLive && isPositionPendingNavUpdate(p, latestNavDate)
-
-                        return (
-                          <tr
-                            key={p.isin}
-                            onClick={() => setSelectedPosition(p)}
-                            onMouseEnter={() => setHoveredIsin(p.isin)}
-                            onMouseLeave={() => setHoveredIsin(null)}
-                            title={isLive ? `Cotización en tiempo real (${p.quote_time ? `Hoy ${p.quote_time}` : pDate})` : (isUpdated ? `Actualizado con último NAV (${p.price_date || p.last_updated})` : `Pendiente de nuevo NAV (último: ${p.price_date || p.last_updated})`)}
-                            className={cn(
-                              'transition-colors group cursor-pointer relative',
-                              isRowHovered
-                                ? 'bg-slate-100/80 dark:bg-[#2a2d2e]'
-                                : 'hover:bg-slate-50/80 dark:hover:bg-[#2a2d2e]/60'
-                            )}
-                          >
-                            <td className="py-2 pl-3 pr-1 text-center relative">
-                              <span
-                                aria-hidden="true"
-                                className={cn(
-                                  'absolute left-0 top-1.5 bottom-1.5 w-[3.5px] rounded-r-full pointer-events-none transition-all duration-200',
-                                  getBrokerStripeClasses(p.broker, isUpdated)
-                                )}
-                              />
-                              <div className="flex items-center justify-center">
-                                <div
-                                  className="w-2.5 h-2.5 rounded-full shrink-0 transition-transform duration-150"
-                                  style={{
-                                    backgroundColor: assetColor || '#3b82f6',
-                                    transform: isRowHovered ? 'scale(1.4)' : 'scale(1)',
-                                  }}
-                                />
-                              </div>
-                            </td>
-                            <td className="py-2 px-2.5">
-                              <div className="flex items-center gap-2">
-                                <CompanyLogo
-                                  isin={p.isin}
-                                  ticker={p.ticker || p.isin.slice(0, 4)}
-                                  name={p.name}
-                                  domain={p.domain}
-                                  size="sm"
-                                />
-                                <div className="min-w-0">
-                                  <div className="font-semibold text-slate-900 dark:text-white tracking-tight group-hover:text-blue-600 dark:group-hover:text-white transition-colors truncate max-w-[200px] sm:max-w-[240px] xl:max-w-[210px] 2xl:max-w-[285px] text-[14px]">
-                                    {formatAssetDisplayName(p.name, true, p.isin)}
-                                  </div>
-                                  <div className="flex items-center gap-1.5 font-mono text-[11.5px] font-medium text-slate-400 dark:text-slate-400/80">
-                                    <span>{p.isin}</span>
-                                    {!isNativePlatform() && <AssetBadge type={p.asset_type} isin={p.isin} name={p.name} />}
-
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-2 px-2 text-right">
-                              <div className="font-mono font-bold text-slate-900 dark:text-white text-[13px] sm:text-[14px] leading-tight whitespace-nowrap">
-                                {p.current_price ? fmt.price(p.current_price, p.currency) : '—'}
-                              </div>
-                              <div className="text-[11px] font-mono font-medium text-slate-400 dark:text-slate-400/75 mt-0.5 whitespace-nowrap">
-                                {(() => {
-                                  if (isLive) {
-                                    return (
-                                      <div className="text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center justify-end gap-1">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                        <span>{p.quote_time ? `Hoy ${p.quote_time}` : 'Tiempo real'}</span>
-                                      </div>
-                                    )
-                                  }
-                                  const raw = p.price_date || p.last_updated
-                                  if (!raw) return '—'
-                                  try {
-                                    const dateOnly = raw.includes('T') ? raw.split('T')[0] : raw
-                                    return format(parseISO(dateOnly), 'dd/MM/yyyy')
-                                  } catch {
-                                    return raw
-                                  }
-                                })()}
-                              </div>
-                            </td>
-                            <td className="py-2 px-2 text-right">
-                              <div className="flex flex-col items-end">
-                                {p.daily_change_pct !== null && p.daily_change_pct !== undefined ? (
-                                  <span
-                                    className={cn(
-                                      'inline-flex items-center gap-0.5 font-mono text-[13px] font-bold',
-                                      p.daily_change_pct > 0
-                                        ? 'text-emerald-600 dark:text-emerald-400'
-                                        : p.daily_change_pct < 0
-                                          ? 'text-rose-600 dark:text-rose-400'
-                                          : 'text-slate-500 dark:text-slate-400'
-                                    )}
-                                  >
-                                    {p.daily_change_pct > 0 ? (
-                                      <TrendingUp className="w-3.5 h-3.5 stroke-[2.5]" />
-                                    ) : p.daily_change_pct < 0 ? (
-                                      <TrendingDown className="w-3.5 h-3.5 stroke-[2.5]" />
-                                    ) : null}
-                                    <span>{fmt.pct(p.daily_change_pct)}</span>
-                                  </span>
-                                ) : (
-                                  <span className="font-mono text-xs text-slate-400">—</span>
-                                )}
-                                <span
-                                  title="Variación acumulada de los últimos 7 días (1 semana)"
-                                  className="text-[11px] font-mono font-medium text-slate-400 dark:text-slate-400/75 mt-0.5 whitespace-nowrap"
-                                >
-                                  {typeof p.weekly_change_pct === 'number'
-                                    ? `${fmt.pct(p.weekly_change_pct)} (1s)`
-                                    : '—'}
-                                </span>
-                              </div>
-                            </td>
-                            <td data-private className="py-2 px-2 text-right">
-                              <div className="flex flex-col items-end">
-                                <span className="font-mono font-bold text-slate-900 dark:text-white text-[14px] leading-tight">
-                                  {fmt.currency(p.current_value)}
-                                </span>
-                                <span
-                                  title={`Coste de compra: ${fmt.currency(p.invested_amount)} (Coste medio: ${fmt.price(p.avg_cost, p.currency)})`}
-                                  className="text-[11px] font-mono font-medium text-slate-400 dark:text-slate-400/75 mt-[1px] whitespace-nowrap"
-                                >
-                                  {fmt.currency(p.invested_amount)}
-                                </span>
-                              </div>
-                            </td>
-                            <td data-private className="py-2 px-2 text-right">
-                              <div className="flex flex-col items-end">
-                                <span className={cn(
-                                  'font-mono font-bold text-[13px] sm:text-[14px] tabular-nums leading-tight',
-                                  (p.unrealized_pnl_pct ?? 0) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
-                                )}>
-                                  {fmt.pct(p.unrealized_pnl_pct)}
-                                </span>
-                                <span className="text-[11px] font-mono font-medium text-slate-400 dark:text-slate-400/75 mt-[1px] whitespace-nowrap tabular-nums">
-                                  {typeof p.unrealized_pnl === 'number'
-                                    ? `${p.unrealized_pnl > 0 ? '+' : ''}${fmt.currency(p.unrealized_pnl)}`
-                                    : '—'}
-                                </span>
-                              </div>
-                            </td>
-
-                            <td className="py-2 pr-3 pl-1.5 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                <MiniDonut value={p.weight} size={22} strokeWidth={3} color={assetColor} active={isRowHovered} />
-                                <span
-                                  className={cn(
-                                    'inline-block w-[44px] shrink-0 font-mono font-bold text-right tabular-nums text-[13px] transition-colors',
-                                    isRowHovered ? 'text-slate-950 dark:text-white font-extrabold' : 'text-slate-800 dark:text-slate-200'
-                                  )}
-                                >
-                                  {p.weight.toFixed(1)}%
-                                </span>
-                              </div>
-                            </td>
-                          </tr>
-                        )
-                      })
-                    )}
-                  </tbody>
-                </table>
+            <div className="flex items-center gap-2 ml-auto">
+              {/* Interactive Quick-Sort Pills */}
+              <div className="hidden sm:flex items-center h-8 rounded-lg border border-slate-200/90 dark:border-white/[0.08] bg-slate-100/90 dark:bg-[#202022] p-0.5 shrink-0">
+                {(
+                  [
+                    { id: 'broker', label: 'Entidad', title: 'Agrupar por entidad y valor' },
+                    { id: 'type', label: 'Tipo', title: 'Agrupar por tipo de activo (Fondo RV, EPSV, Fondo RF, Bono, Liquidez)' },
+                    { id: 'value', label: 'Valor €', title: 'Ordenar de mayor a menor valor actual' },
+                    { id: 'pnl', label: 'Plusvalía', title: 'Ordenar por mayor ganancia acumulada' },
+                    { id: 'day', label: 'Día 1D%', title: 'Ordenar por mejor rendimiento diario' },
+                  ] as const
+                ).map((opt) => {
+                  const active = positionsSortBy === opt.id
+                  return (
+                    <motion.button
+                      key={opt.id}
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => setPositionsSortBy(opt.id)}
+                      title={opt.title}
+                      className={cn(
+                        'relative h-7 px-2.5 text-xs font-semibold rounded-md transition-colors cursor-pointer flex items-center justify-center',
+                        active
+                          ? 'text-slate-900 dark:text-white font-bold'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                      )}
+                    >
+                      {active && (
+                        <motion.div
+                          layoutId="overviewPosSortPill"
+                          className="absolute inset-0 rounded-md bg-white dark:bg-[#323235] dark:border dark:border-white/10 shadow-2xs"
+                          transition={{ type: 'spring', bounce: 0.15, duration: 0.28 }}
+                        />
+                      )}
+                      <span className="relative z-10">{opt.label}</span>
+                    </motion.button>
+                  )
+                })}
               </div>
 
-              {/* Column 2: Remaining Positions (rendered only when > 5 positions) */}
-              {hasSecondColumn && (
+              <ExcelExportButton
+                type="positions"
+                label="Excel"
+                title="Descargar posiciones en Excel (.xlsx) con costes, valores y rentabilidades"
+              />
+
+              <Link
+                to="/positions"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] border border-slate-200/80 dark:border-white/[0.08]"
+              >
+                <span>Ver todas ({positions.length})</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </CardHeader>
+
+          {/* Dynamic Parallel Columns Grid (switches cleanly to full-width if <= 5 positions to avoid empty column) */}
+          {(() => {
+            const overviewPositions = sortedPositions
+            const hasSecondColumn = overviewPositions.length > 5
+            const splitIndex = hasSecondColumn ? Math.ceil(overviewPositions.length / 2) : overviewPositions.length
+            const col1Positions = overviewPositions.slice(0, splitIndex)
+            const col2Positions = hasSecondColumn ? overviewPositions.slice(splitIndex) : []
+
+            return (
+              <div className={cn(
+                "overflow-hidden transition-all duration-200 pb-2.5",
+                hasSecondColumn
+                  ? "grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-200/80 dark:divide-white/[0.04]"
+                  : "w-full"
+              )}>
+                {/* Column 1: Top Positions */}
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <colgroup>
@@ -2024,7 +1783,7 @@ export function OverviewPage() {
                       <col className="w-[12%] min-w-[72px]" />
                       <col className="w-[13%] min-w-[72px]" />
                     </colgroup>
-                    <thead className="hidden xl:table-header-group">
+                    <thead>
                       <tr className="border-b border-slate-200/90 dark:border-white/[0.05] bg-slate-50/70 dark:bg-white/[0.01] text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <th className="py-1.5 pl-3 pr-1 text-center w-6 text-slate-400 whitespace-nowrap">#</th>
                         <th className="py-1.5 px-2.5 whitespace-nowrap">Activo / Fondo</th>
@@ -2039,12 +1798,12 @@ export function OverviewPage() {
                       {positionsLoading && positions.length === 0 ? (
                         <TableSkeletonRows rows={5} cols={7} />
                       ) : (
-                        col2Positions.map((p) => {
+                        col1Positions.map((p) => {
                           const isRowHovered = hoveredIsin === p.isin
                           const assetColor = assetColorMap[p.isin]
                           const pDate = p.price_date || p.last_updated
                           const isLive = p.asset_type === 'etc' || p.asset_type === 'etf' || p.asset_type === 'stock' || p.asset_type === 'crypto' || p.isin === 'IE00B4ND3602' || p.isin === 'US67066G1040' || p.isin === 'ES0000012411' || p.isin === 'BTC-EUR'
-                          const isUpdated = isLive || Boolean(latestNavDate && pDate && pDate >= latestNavDate)
+                          const isUpdated = isLive || Boolean(latestNavDate && pDate && pDate >= latestNavDate) || (p.isin === '0192#0011' && !isPositionPendingNavUpdate(p, latestNavDate))
                           const isPendingNav = !isLive && isPositionPendingNavUpdate(p, latestNavDate)
 
                           return (
@@ -2066,7 +1825,7 @@ export function OverviewPage() {
                                   aria-hidden="true"
                                   className={cn(
                                     'absolute left-0 top-1.5 bottom-1.5 w-[3.5px] rounded-r-full pointer-events-none transition-all duration-200',
-                                    getBrokerStripeClasses(p.broker, isUpdated)
+                                    getAssetTypeStripeClasses(p, isUpdated)
                                   )}
                                 />
                                 <div className="flex items-center justify-center">
@@ -2207,90 +1966,287 @@ export function OverviewPage() {
                     </tbody>
                   </table>
                 </div>
-              )}
-            </div>
-          )
-        })()}
+
+                {/* Column 2: Remaining Positions (rendered only when > 5 positions) */}
+                {hasSecondColumn && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <colgroup>
+                        <col className="w-6 sm:w-7 shrink-0" />
+                        <col className="w-[35%] min-w-[185px]" />
+                        <col className="w-[12%] min-w-[74px]" />
+                        <col className="w-[11%] min-w-[70px]" />
+                        <col className="w-[17%] min-w-[98px]" />
+                        <col className="w-[12%] min-w-[72px]" />
+                        <col className="w-[13%] min-w-[72px]" />
+                      </colgroup>
+                      <thead className="hidden xl:table-header-group">
+                        <tr className="border-b border-slate-200/90 dark:border-white/[0.05] bg-slate-50/70 dark:bg-white/[0.01] text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          <th className="py-1.5 pl-3 pr-1 text-center w-6 text-slate-400 whitespace-nowrap">#</th>
+                          <th className="py-1.5 px-2.5 whitespace-nowrap">Activo / Fondo</th>
+                          <th className="py-1.5 px-2 text-right whitespace-nowrap">NAV</th>
+                          <th className="py-1.5 px-2 text-right whitespace-nowrap">Día/Sem</th>
+                          <th className="py-1.5 px-2 text-right whitespace-nowrap">{isNativePlatform() ? 'Valor' : 'Valor Actual'}</th>
+                          <th className="py-1.5 px-2 text-right whitespace-nowrap">Ganancia</th>
+                          <th className="py-1.5 pr-3 pl-1.5 text-right whitespace-nowrap">Peso</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-white/[0.03]">
+                        {positionsLoading && positions.length === 0 ? (
+                          <TableSkeletonRows rows={5} cols={7} />
+                        ) : (
+                          col2Positions.map((p) => {
+                            const isRowHovered = hoveredIsin === p.isin
+                            const assetColor = assetColorMap[p.isin]
+                            const pDate = p.price_date || p.last_updated
+                            const isLive = p.asset_type === 'etc' || p.asset_type === 'etf' || p.asset_type === 'stock' || p.asset_type === 'crypto' || p.isin === 'IE00B4ND3602' || p.isin === 'US67066G1040' || p.isin === 'ES0000012411' || p.isin === 'BTC-EUR'
+                            const isUpdated = isLive || Boolean(latestNavDate && pDate && pDate >= latestNavDate) || (p.isin === '0192#0011' && !isPositionPendingNavUpdate(p, latestNavDate))
+                            const isPendingNav = !isLive && isPositionPendingNavUpdate(p, latestNavDate)
+
+                            return (
+                              <tr
+                                key={p.isin}
+                                onClick={() => setSelectedPosition(p)}
+                                onMouseEnter={() => setHoveredIsin(p.isin)}
+                                onMouseLeave={() => setHoveredIsin(null)}
+                                title={isLive ? `Cotización en tiempo real (${p.quote_time ? `Hoy ${p.quote_time}` : pDate})` : (isUpdated ? `Actualizado con último NAV (${p.price_date || p.last_updated})` : `Pendiente de nuevo NAV (último: ${p.price_date || p.last_updated})`)}
+                                className={cn(
+                                  'transition-colors group cursor-pointer relative',
+                                  isRowHovered
+                                    ? 'bg-slate-100/80 dark:bg-[#2a2d2e]'
+                                    : 'hover:bg-slate-50/80 dark:hover:bg-[#2a2d2e]/60'
+                                )}
+                              >
+                                <td className="py-2 pl-3 pr-1 text-center relative">
+                                  <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                      'absolute left-0 top-1.5 bottom-1.5 w-[3.5px] rounded-r-full pointer-events-none transition-all duration-200',
+                                      getAssetTypeStripeClasses(p, isUpdated)
+                                    )}
+                                  />
+                                  <div className="flex items-center justify-center">
+                                    <div
+                                      className="w-2.5 h-2.5 rounded-full shrink-0 transition-transform duration-150"
+                                      style={{
+                                        backgroundColor: assetColor || '#3b82f6',
+                                        transform: isRowHovered ? 'scale(1.4)' : 'scale(1)',
+                                      }}
+                                    />
+                                  </div>
+                                </td>
+                                <td className="py-2 px-2.5">
+                                  <div className="flex items-center gap-2">
+                                    <CompanyLogo
+                                      isin={p.isin}
+                                      ticker={p.ticker || p.isin.slice(0, 4)}
+                                      name={p.name}
+                                      domain={p.domain}
+                                      size="sm"
+                                    />
+                                    <div className="min-w-0">
+                                      <div className="font-semibold text-slate-900 dark:text-white tracking-tight group-hover:text-blue-600 dark:group-hover:text-white transition-colors truncate max-w-[200px] sm:max-w-[240px] xl:max-w-[210px] 2xl:max-w-[285px] text-[14px]">
+                                        {formatAssetDisplayName(p.name, true, p.isin)}
+                                      </div>
+                                      <div className="flex items-center gap-1.5 font-mono text-[11.5px] font-medium text-slate-400 dark:text-slate-400/80">
+                                        <span>{p.isin}</span>
+                                        {!isNativePlatform() && <AssetBadge type={p.asset_type} isin={p.isin} name={p.name} />}
+
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="py-2 px-2 text-right">
+                                  <div className="font-mono font-bold text-slate-900 dark:text-white text-[13px] sm:text-[14px] leading-tight whitespace-nowrap">
+                                    {p.current_price ? fmt.price(p.current_price, p.currency) : '—'}
+                                  </div>
+                                  <div className="text-[11px] font-mono font-medium text-slate-400 dark:text-slate-400/75 mt-0.5 whitespace-nowrap">
+                                    {(() => {
+                                      if (isLive) {
+                                        return (
+                                          <div className="text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center justify-end gap-1">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                            <span>{p.quote_time ? `Hoy ${p.quote_time}` : 'Tiempo real'}</span>
+                                          </div>
+                                        )
+                                      }
+                                      const raw = p.price_date || p.last_updated
+                                      if (!raw) return '—'
+                                      try {
+                                        const dateOnly = raw.includes('T') ? raw.split('T')[0] : raw
+                                        return format(parseISO(dateOnly), 'dd/MM/yyyy')
+                                      } catch {
+                                        return raw
+                                      }
+                                    })()}
+                                  </div>
+                                </td>
+                                <td className="py-2 px-2 text-right">
+                                  <div className="flex flex-col items-end">
+                                    {p.daily_change_pct !== null && p.daily_change_pct !== undefined ? (
+                                      <span
+                                        className={cn(
+                                          'inline-flex items-center gap-0.5 font-mono text-[13px] font-bold',
+                                          p.daily_change_pct > 0
+                                            ? 'text-emerald-600 dark:text-emerald-400'
+                                            : p.daily_change_pct < 0
+                                              ? 'text-rose-600 dark:text-rose-400'
+                                              : 'text-slate-500 dark:text-slate-400'
+                                        )}
+                                      >
+                                        {p.daily_change_pct > 0 ? (
+                                          <TrendingUp className="w-3.5 h-3.5 stroke-[2.5]" />
+                                        ) : p.daily_change_pct < 0 ? (
+                                          <TrendingDown className="w-3.5 h-3.5 stroke-[2.5]" />
+                                        ) : null}
+                                        <span>{fmt.pct(p.daily_change_pct)}</span>
+                                      </span>
+                                    ) : (
+                                      <span className="font-mono text-xs text-slate-400">—</span>
+                                    )}
+                                    <span
+                                      title="Variación acumulada de los últimos 7 días (1 semana)"
+                                      className="text-[11px] font-mono font-medium text-slate-400 dark:text-slate-400/75 mt-0.5 whitespace-nowrap"
+                                    >
+                                      {typeof p.weekly_change_pct === 'number'
+                                        ? `${fmt.pct(p.weekly_change_pct)} (1s)`
+                                        : '—'}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td data-private className="py-2 px-2 text-right">
+                                  <div className="flex flex-col items-end">
+                                    <span className="font-mono font-bold text-slate-900 dark:text-white text-[14px] leading-tight">
+                                      {fmt.currency(p.current_value)}
+                                    </span>
+                                    <span
+                                      title={`Coste de compra: ${fmt.currency(p.invested_amount)} (Coste medio: ${fmt.price(p.avg_cost, p.currency)})`}
+                                      className="text-[11px] font-mono font-medium text-slate-400 dark:text-slate-400/75 mt-[1px] whitespace-nowrap"
+                                    >
+                                      {fmt.currency(p.invested_amount)}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td data-private className="py-2 px-2 text-right">
+                                  <div className="flex flex-col items-end">
+                                    <span className={cn(
+                                      'font-mono font-bold text-[13px] sm:text-[14px] tabular-nums leading-tight',
+                                      (p.unrealized_pnl_pct ?? 0) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
+                                    )}>
+                                      {fmt.pct(p.unrealized_pnl_pct)}
+                                    </span>
+                                    <span className="text-[11px] font-mono font-medium text-slate-400 dark:text-slate-400/75 mt-[1px] whitespace-nowrap tabular-nums">
+                                      {typeof p.unrealized_pnl === 'number'
+                                        ? `${p.unrealized_pnl > 0 ? '+' : ''}${fmt.currency(p.unrealized_pnl)}`
+                                        : '—'}
+                                    </span>
+                                  </div>
+                                </td>
+
+                                <td className="py-2 pr-3 pl-1.5 text-right">
+                                  <div className="flex items-center justify-end gap-1.5">
+                                    <MiniDonut value={p.weight} size={22} strokeWidth={3} color={assetColor} active={isRowHovered} />
+                                    <span
+                                      className={cn(
+                                        'inline-block w-[44px] shrink-0 font-mono font-bold text-right tabular-nums text-[13px] transition-colors',
+                                        isRowHovered ? 'text-slate-950 dark:text-white font-extrabold' : 'text-slate-800 dark:text-slate-200'
+                                      )}
+                                    >
+                                      {p.weight.toFixed(1)}%
+                                    </span>
+                                  </div>
+                                </td>
+                              </tr>
+                            )
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )
+          })()}
         </Card>
       </div>
 
       {/* ── Comparativa de Rendimiento vs Benchmarks (Analítica) ─────────────── */}
       <div style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto none auto 420px' }}>
         <Card className="w-full" delay={0.32} loading={benchmarkFetching}>
-        <CardHeader className="flex-col sm:flex-row items-start sm:items-end justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0">
-              <BarChart3 className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <CardTitle className="text-base font-bold text-slate-900 dark:text-white">
-                  Comparativa de Rendimiento vs Benchmarks
-                </CardTitle>
-                <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-500/20">
-                  Time-Weighted
-                </span>
+          <CardHeader className="flex-col sm:flex-row items-start sm:items-end justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0">
+                <BarChart3 className="w-4 h-4" />
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                Evolución comparativa neutralizando aportaciones frente a S&P 500, MSCI World, NASDAQ y tipo libre de riesgo
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-end">
-            {alphaSp !== null && (
-              <div
-                className={cn(
-                  "inline-flex items-center gap-2 px-3 h-[30px] rounded-xl border text-xs transition-all shrink-0",
-                  alphaSp >= 0
-                    ? "bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500/40 text-emerald-800 dark:text-emerald-300"
-                    : "bg-rose-500/15 dark:bg-rose-500/20 border-rose-500/40 text-rose-800 dark:text-rose-300"
-                )}
-                title="Alfa generado frente al índice S&P 500 (rentabilidad de tu cartera menos rentabilidad del S&P 500 para el periodo seleccionado)"
-              >
-                <div className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">
-                  {alphaSp >= 0 ? (
-                    <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  ) : (
-                    <TrendingDown className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
-                  )}
-                  <span>Alfa vs S&P 500:</span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-base font-bold text-slate-900 dark:text-white">
+                    Comparativa de Rendimiento vs Benchmarks
+                  </CardTitle>
+                  <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-500/20">
+                    Time-Weighted
+                  </span>
                 </div>
-                <span className="font-mono font-bold text-xs">
-                  {alphaSp >= 0 ? '+' : ''}
-                  {alphaSp.toFixed(2)}%
-                </span>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                  Evolución comparativa neutralizando aportaciones frente a S&P 500, MSCI World, NASDAQ y tipo libre de riesgo
+                </p>
               </div>
-            )}
+            </div>
 
-            <Link
-              to="/backtest"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-white transition-colors px-2.5 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 border border-blue-200/80 dark:border-blue-500/20 shrink-0"
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>Simulación & Crisis</span>
-            </Link>
-            <Link
-              to="/analytics"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors px-2.5 h-8 rounded-lg bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] border border-slate-200/80 dark:border-white/[0.08] shrink-0"
-            >
-              <span>Ver analítica completa</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-end">
+              {alphaSp !== null && (
+                <div
+                  className={cn(
+                    "inline-flex items-center gap-2 px-3 h-[30px] rounded-xl border text-xs transition-all shrink-0",
+                    alphaSp >= 0
+                      ? "bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500/40 text-emerald-800 dark:text-emerald-300"
+                      : "bg-rose-500/15 dark:bg-rose-500/20 border-rose-500/40 text-rose-800 dark:text-rose-300"
+                  )}
+                  title="Alfa generado frente al índice S&P 500 (rentabilidad de tu cartera menos rentabilidad del S&P 500 para el periodo seleccionado)"
+                >
+                  <div className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">
+                    {alphaSp >= 0 ? (
+                      <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    ) : (
+                      <TrendingDown className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+                    )}
+                    <span>Alfa vs S&P 500:</span>
+                  </div>
+                  <span className="font-mono font-bold text-xs">
+                    {alphaSp >= 0 ? '+' : ''}
+                    {alphaSp.toFixed(2)}%
+                  </span>
+                </div>
+              )}
+
+              <Link
+                to="/backtest"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-white transition-colors px-2.5 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 border border-blue-200/80 dark:border-blue-500/20 shrink-0"
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Simulación & Crisis</span>
+              </Link>
+              <Link
+                to="/analytics"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors px-2.5 h-8 rounded-lg bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] border border-slate-200/80 dark:border-white/[0.08] shrink-0"
+              >
+                <span>Ver analítica completa</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </CardHeader>
+
+          <div className="p-4 sm:p-5 pt-1">
+            <BenchmarkEvolutionChart
+              data={benchmarkData}
+              height={300}
+              mode={benchmarkMode}
+              onModeChange={setBenchmarkMode}
+              showModeSelector={true}
+            />
           </div>
-        </CardHeader>
-
-        <div className="p-4 sm:p-5 pt-1">
-          <BenchmarkEvolutionChart
-            data={benchmarkData}
-            height={300}
-            mode={benchmarkMode}
-            onModeChange={setBenchmarkMode}
-            showModeSelector={true}
-          />
-        </div>
-      </Card>
-    </div>
+        </Card>
+      </div>
 
       {/* ── Agenda Financiera (5 cols / 41.7%) y Mapa de Calor del Mercado (7 cols / 58.3%) ── */}
       <div
