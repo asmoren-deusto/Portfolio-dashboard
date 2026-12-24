@@ -300,6 +300,12 @@ const ENTITY_META: Record<
     dotClass: 'bg-cyan-500',
     badgeClass: 'border-cyan-500/35 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300',
   },
+  coinbase: {
+    label: 'Coinbase',
+    color: '#64748b',
+    dotClass: 'bg-slate-500',
+    badgeClass: 'border-slate-500/35 bg-slate-500/10 text-slate-700 dark:text-slate-300',
+  },
 }
 
 interface InteractiveEntityBarProps {
@@ -335,7 +341,9 @@ export const InteractiveEntityBar = React.memo(function InteractiveEntityBar({
                 ? 'kutxabank'
                 : raw.includes('scalable')
                   ? 'scalable'
-                  : raw
+                  : raw.includes('coinbase')
+                    ? 'coinbase'
+                    : raw
       if (!byBroker[key]) byBroker[key] = { value: 0, count: 0 }
       byBroker[key].value += p.current_value || 0
       byBroker[key].count += 1
@@ -344,7 +352,7 @@ export const InteractiveEntityBar = React.memo(function InteractiveEntityBar({
     return Object.entries(byBroker)
       .map(([key, item]) => {
         const meta = ENTITY_META[key] || {
-          label: key.toUpperCase(),
+          label: key.charAt(0).toUpperCase() + key.slice(1),
           color: '#64748b',
           dotClass: 'bg-slate-500',
           badgeClass: 'border-slate-500/30 bg-slate-500/10 text-slate-700 dark:text-slate-300',

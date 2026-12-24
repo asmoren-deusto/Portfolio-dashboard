@@ -30,6 +30,8 @@ export async function downloadXRayPdf({
       ? 'Indexa Capital'
       : broker === 'traderepublic'
       ? 'Trade Republic'
+      : broker === 'coinbase'
+      ? 'Coinbase'
       : broker
 
   const report = buildPortfolioXRayReport(positions, broker)

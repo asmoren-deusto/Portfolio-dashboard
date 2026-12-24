@@ -59,6 +59,10 @@ export const BROKER_CONFIG: Record<string, { dot: string; activeBg: string }> = 
     dot: 'bg-violet-500',
     activeBg: 'bg-violet-600',
   },
+  coinbase: {
+    dot: 'bg-slate-500',
+    activeBg: 'bg-slate-600',
+  },
 }
 
 interface HeaderProps {

@@ -111,6 +111,18 @@ export const ENTITY_CONFIGS: Record<string, EntityConfig> = {
     badgeBg: 'bg-cyan-500/10 dark:bg-cyan-500/20',
     badgeBorder: 'border-cyan-500/30',
   },
+  coinbase: {
+    id: 'coinbase',
+    label: 'Coinbase',
+    color: '#64748b', // slate
+    topColorDark: 'rgba(100, 116, 139, 0.40)',
+    topColorLight: 'rgba(100, 116, 139, 0.30)',
+    bottomColorDark: 'rgba(100, 116, 139, 0.05)',
+    bottomColorLight: 'rgba(100, 116, 139, 0.05)',
+    textColor: 'text-slate-600 dark:text-slate-400',
+    badgeBg: 'bg-slate-500/10 dark:bg-slate-500/20',
+    badgeBorder: 'border-slate-500/30',
+  },
 }
 
 export interface AssetClassConfig {

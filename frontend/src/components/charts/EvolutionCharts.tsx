@@ -63,6 +63,12 @@ export const BROKER_PALETTE: Record<string, { label: string; color: string; bg: 
     bg: 'rgba(244, 63, 94, 0.12)',
     border: 'rgba(244, 63, 94, 0.35)',
   },
+  coinbase: {
+    label: 'Coinbase',
+    color: '#64748b', // Slate
+    bg: 'rgba(100, 116, 139, 0.12)',
+    border: 'rgba(100, 116, 139, 0.35)',
+  },
 }
 
 // Asset class branding palette

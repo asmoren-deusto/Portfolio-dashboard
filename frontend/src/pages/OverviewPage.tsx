@@ -76,7 +76,7 @@ import {
 
 type AllocMode = 'asset' | 'type'
 
-const BROKER_ORDER = ['myinvestor', 'indexa', 'bbva', 'kutxabank', 'traderepublic', 'scalable']
+const BROKER_ORDER = ['myinvestor', 'indexa', 'bbva', 'kutxabank', 'traderepublic', 'scalable', 'coinbase']
 
 function brokerRank(broker?: string | null): number {
   const key = (broker || '').toLowerCase().replace(/[^a-z0-9]/g, '')

@@ -101,6 +101,13 @@ const brokerConfigs: Record<string, { label: string; bg: string; text: string; b
     border: 'border-cyan-500/20',
     dot: 'bg-cyan-500',
   },
+  coinbase: {
+    label: 'Coinbase',
+    bg: 'bg-slate-500/10 dark:bg-slate-500/15',
+    text: 'text-slate-700 dark:text-slate-300',
+    border: 'border-slate-500/20',
+    dot: 'bg-slate-500',
+  },
 }
 
 interface BadgeProps {

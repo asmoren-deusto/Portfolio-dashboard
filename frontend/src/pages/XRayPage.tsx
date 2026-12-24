@@ -61,6 +61,7 @@ export function XRayPage() {
     if (selectedBroker === 'myinvestor') return 'MyInvestor'
     if (selectedBroker === 'indexa') return 'Indexa Capital'
     if (selectedBroker === 'traderepublic') return 'Trade Republic'
+    if (selectedBroker === 'coinbase') return 'Coinbase'
     return selectedBroker
   }, [selectedBroker])
 
