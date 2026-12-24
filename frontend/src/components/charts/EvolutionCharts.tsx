@@ -406,9 +406,9 @@ export function GlowSplineChart({
             data={chartData}
             margin={{
               top: 10,
-              right: showIntegratedRibbon ? 0 : 12,
-              left: showIntegratedRibbon ? 0 : -16,
-              bottom: showIntegratedRibbon ? 29 : 0,
+              right: showIntegratedRibbon ? 8 : 12,
+              left: showIntegratedRibbon ? 8 : -16,
+              bottom: showIntegratedRibbon ? 31 : 0,
             }}
             onMouseMove={(state: any) => {
               const date = state?.activeLabel as string | undefined
@@ -525,10 +525,10 @@ export function GlowSplineChart({
         {showIntegratedRibbon && (
           <div
             className="absolute bottom-0 border-t border-slate-200/70 dark:border-white/[0.08]"
-            style={{ left: 0, right: 70, height: 29 }}
+            style={{ left: 8, right: 78, height: 31 }}
           >
             {monthSegments.map((seg) => {
-              const isStub = seg.sharePct < 4.2
+              const isStub = seg.sharePct < 4.5
               const isHighlighted = hoveredYm === seg.ym || cursorYm === seg.ym
               const labelText = isDenseMultiYear ? seg.shortLabel.slice(0, 1) : seg.shortLabel
 
@@ -558,14 +558,22 @@ export function GlowSplineChart({
                   }
                   className={cn(
                     'absolute top-0 bottom-0 flex flex-row items-center transition-colors duration-150 cursor-default overflow-hidden',
-                    isWidePeriod ? 'justify-center gap-2 px-2' : 'justify-between px-1 sm:px-1.5 gap-0.5',
+                    isWidePeriod
+                      ? 'justify-between px-4 sm:px-6 gap-2'
+                      : isDenseMultiYear
+                        ? 'justify-between px-1.5 xl:px-2 gap-0.5'
+                        : 'justify-between px-1.5 xl:px-2.5 2xl:px-3 gap-1',
                     getPillTone(seg.returnPct, seg.active, isHighlighted)
                   )}
                 >
                   <span
                     className={cn(
                       'font-sans font-bold uppercase leading-none text-slate-500 dark:text-slate-400 shrink-0',
-                      isWidePeriod ? 'text-[10px] tracking-wider' : 'text-[8.5px] tracking-tight'
+                      isWidePeriod
+                        ? 'text-[11px] tracking-wider'
+                        : isDenseMultiYear
+                          ? 'text-[9px] tracking-tight'
+                          : 'text-[9.5px] xl:text-[10px] tracking-tight'
                     )}
                   >
                     {labelText}
@@ -574,10 +582,10 @@ export function GlowSplineChart({
                     className={cn(
                       'font-mono font-extrabold leading-none tracking-tighter whitespace-nowrap',
                       isWidePeriod
-                        ? 'text-[12px]'
+                        ? 'text-[13px]'
                         : isDenseMultiYear
-                          ? 'text-[10px]'
-                          : 'text-[11px] sm:text-[11.5px]'
+                          ? 'text-[11px]'
+                          : 'text-[11.5px] xl:text-[12.5px]'
                     )}
                   >
                     {seg.active ? fmtMonthPct(seg.returnPct, 1) : '—'}
