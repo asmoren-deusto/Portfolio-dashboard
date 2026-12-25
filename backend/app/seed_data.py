@@ -2389,6 +2389,12 @@ PRICES = json.loads(r'''[
     "currency": "EUR"
   },
   {
+    "isin": "0192#0011",
+    "date": "2026-12-23",
+    "price": 23.75746,
+    "currency": "EUR"
+  },
+  {
     "isin": "ES0146309002",
     "date": "2026-12-21",
     "price": 219.374145,
@@ -5174,5 +5180,17 @@ TRANSACTIONS = json.loads(r'''[
     "date": "2026-12-21",
     "broker": "myinvestor",
     "notes": "Liquidez pendiente en MyInvestor tras reembolso Horos Value Internacional FI (ref 164107099/1, líquido neto tras retención 40,71 €)"
+  },
+  {
+    "user_id": "asier",
+    "isin": "0192#0011",
+    "type": "buy",
+    "shares": 30.868618,
+    "price": 23.75746,
+    "amount": 733.36,
+    "fees": 0.0,
+    "date": "2026-12-23",
+    "broker": "indexa",
+    "notes": "Aportación automática Indexa EPSV (fecha valor 23/12/2026, fecha operación 24/12/2026)"
   }
 ]''')
