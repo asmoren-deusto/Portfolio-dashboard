@@ -1443,7 +1443,13 @@ def _fetch_blackrock_official_sync(isin: str) -> tuple[Optional[float], Optional
     }
     chart_pattern = r'\{x:Date\.UTC\((\d{4}),(\d{1,2}),(\d{1,2})\),y:Number\(\(([0-9.]+)\)\.toFixed\(2\)\)'
 
-    # 1. Scrape main product page (both embedded 6-decimal chart series and header fallback)
+    def _extract_nav_series(text: str) -> list[tuple[str, str, str, str]]:
+        # Strictly isolate `var navData = [...]` so `var performanceData` (10,000 EUR growth) is never mixed in
+        m_nav = re.search(r'var\s+navData\s*=\s*\[(.*?)\];', text, re.DOTALL)
+        scope = m_nav.group(1) if m_nav else text
+        return re.findall(chart_pattern, scope)
+
+    # 1. Scrape main product page (both embedded 6-decimal `navData` series and header fallback)
     try:
         with httpx.Client(timeout=10, follow_redirects=True, headers=headers) as client:
             resp = client.get(url)
@@ -1463,13 +1469,14 @@ def _fetch_blackrock_official_sync(isin: str) -> tuple[Optional[float], Optional
                     if val > 0:
                         header_price = val
 
-                chart_matches = re.findall(chart_pattern, html)
+                chart_matches = _extract_nav_series(html)
                 if chart_matches:
                     y, m, d, p_str = chart_matches[-1]
                     chart_date = f"{y}-{int(m)+1:02d}-{int(d):02d}"
                     chart_price = float(p_str)
                     if chart_price > 0 and (not header_date or chart_date >= header_date):
-                        return chart_price, chart_date
+                        if not header_price or abs(chart_price - header_price) / header_price < 0.05:
+                            return chart_price, chart_date
 
                 if header_price and header_date:
                     return header_price, header_date
@@ -1482,7 +1489,7 @@ def _fetch_blackrock_official_sync(isin: str) -> tuple[Optional[float], Optional
         with httpx.Client(timeout=10, follow_redirects=True, headers=headers) as client:
             resp = client.get(ajax_url)
             if resp.status_code == 200:
-                matches = re.findall(chart_pattern, resp.text)
+                matches = _extract_nav_series(resp.text)
                 if matches:
                     y, m, d, p_str = matches[-1]
                     iso_date = f"{y}-{int(m)+1:02d}-{int(d):02d}"
@@ -1515,17 +1522,30 @@ def _fetch_blackrock_history_sync(isin: str, period: str = "1y") -> list[dict]:
             with httpx.Client(timeout=12, follow_redirects=True, headers=headers) as client:
                 resp = client.get(target_url)
                 if resp.status_code == 200:
-                    matches = re.findall(pattern, resp.text)
+                    # Strictly isolate `var navData = [...]` so `var performanceData` (10,000 EUR base) is never mixed in
+                    m_nav = re.search(r'var\s+navData\s*=\s*\[(.*?)\];', resp.text, re.DOTALL)
+                    if target_url == url and not m_nav:
+                        continue
+                    scope = m_nav.group(1) if m_nav else resp.text
+                    matches = re.findall(pattern, scope)
                     if matches:
                         history = []
                         for y, m, d, p_str in matches:
                             iso_date = f"{y}-{int(m)+1:02d}-{int(d):02d}"
                             history.append({"date": iso_date, "price": float(p_str)})
 
+                        # Extra sanity filter against extreme base-10000 contamination
+                        if len(history) >= 5:
+                            sorted_p = sorted(p["price"] for p in history)
+                            median_p = sorted_p[len(sorted_p) // 2]
+                            if median_p > 0:
+                                history = [p for p in history if 0.1 * median_p <= p["price"] <= 5.0 * median_p]
+
                         cutoff = _get_period_cutoff(period)
                         if cutoff:
                             history = [p for p in history if p["date"] >= cutoff]
-                        return history
+                        if history:
+                            return history
         except Exception as e:
             logger.warning(f"Error fetching BlackRock history for {isin} ({target_url}): {e}")
     return []

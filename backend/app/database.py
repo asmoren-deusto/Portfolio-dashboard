@@ -207,6 +207,12 @@ def _seed_asier_data():
                 PriceCache.price <= 23.31,
             ).delete(synchronize_session=False)
 
+            # Purge any contaminated base-10000 BlackRock performanceData points for IE000QAZP7L2
+            db.query(PriceCache).filter(
+                PriceCache.isin == "IE000QAZP7L2",
+                PriceCache.price > 50.0,
+            ).delete(synchronize_session=False)
+
             for p_data in PRICES:
                 entry = db.query(PriceCache).filter(
                     PriceCache.isin == p_data["isin"],
