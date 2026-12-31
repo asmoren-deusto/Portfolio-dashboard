@@ -1367,6 +1367,8 @@ async def get_analytics(period: str = "1y", user_id: str = Depends(get_current_u
     ]
     fund_dates = []
     for isin in active_isins:
+        if isin.startswith("CASH") or positions.get(isin, {}).get("asset_type") == "cash":
+            continue
         p = price_history.get(isin, [])
         f_date = p[-1]["date"] if p and p[-1].get("date") else None
         if not f_date and db is not None:
@@ -1433,10 +1435,13 @@ async def get_analytics(period: str = "1y", user_id: str = Depends(get_current_u
                 if len(all_cps) >= 2:
                     p_prev = all_cps[1].price
 
-        # Count position as updated if its latest NAV date is on or after the consensus NAV date
+        # Count position as updated if it is cash (always 1.00 EUR) or its latest NAV date >= consensus NAV date
         asset_daily_pct = 0.0
         fund_latest_date = p[-1]["date"] if p else None
-        if fund_latest_date and fund_latest_date >= latest_nav_date:
+        is_cash_pos = isin.startswith("CASH") or pos.get("asset_type") == "cash"
+        if is_cash_pos:
+            updated_positions_count += 1
+        elif fund_latest_date and fund_latest_date >= latest_nav_date:
             updated_positions_count += 1
             if p_prev and p_prev > 0 and eff_p > 0:
                 asset_daily_pct = (eff_p - p_prev) / p_prev * 100

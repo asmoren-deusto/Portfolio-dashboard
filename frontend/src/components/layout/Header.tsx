@@ -98,6 +98,7 @@ export function Header({
   const updated = analytics?.updated_positions_count ?? (
     consensusNavDate
       ? positions.filter((p) => {
+          if (p.asset_type === 'cash' || (p.isin || '').toUpperCase().startsWith('CASH')) return true
           const d = (p.price_date || p.last_updated)?.slice(0, 10)
           return d && d >= consensusNavDate
         }).length
