@@ -174,7 +174,7 @@ export function Sidebar({ }: SidebarProps) {
                     )}
                     <Icon size={16.5} strokeWidth={isActive ? 2.3 : 1.8} className={isActive ? 'text-blue-600 dark:text-blue-400' : ''} />
                     <span className="flex-1">{label}</span>
-                    {to === '/market' && !sidebarCollapsed && sessionPct !== undefined && !isNaN(sessionPct) && (
+                    {to === '/market' && !sidebarCollapsed && typeof sessionPct === 'number' && Number.isFinite(sessionPct) && (
                       <span
                         data-private
                         className={cn(

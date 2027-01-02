@@ -706,9 +706,9 @@ export function OverviewPage() {
               />
             }
             extra={
-              ((shortTermMetrics && shortTermMetrics.dayPct !== undefined) || (sessionPct !== undefined && !isNaN(sessionPct))) && (
+              ((shortTermMetrics && typeof shortTermMetrics.dayPct === 'number' && Number.isFinite(shortTermMetrics.dayPct)) || (typeof sessionPct === 'number' && Number.isFinite(sessionPct))) && (
                 <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                  {shortTermMetrics?.dayPct !== undefined && (
+                  {typeof shortTermMetrics?.dayPct === 'number' && Number.isFinite(shortTermMetrics.dayPct) && (
                     <span
                       data-private
                       title={shortTermMetrics.dayAmount !== undefined ? `Rendimiento Hoy (1D - NAV oficial): ${shortTermMetrics.dayAmount >= 0 ? '+' : ''}${fmt.currency(shortTermMetrics.dayAmount)} (${fmt.pct(shortTermMetrics.dayPct)})` : `Rendimiento Hoy (1D - NAV oficial): ${fmt.pct(shortTermMetrics.dayPct)}`}
@@ -726,11 +726,11 @@ export function OverviewPage() {
                     </span>
                   )}
 
-                  {sessionPct !== undefined && !isNaN(sessionPct) && (
+                  {typeof sessionPct === 'number' && Number.isFinite(sessionPct) && (
                     <Link
                       to="/market"
                       data-private
-                      title={`Rendimiento Sesión Hoy (Mercado en directo): ${sessionPct >= 0 ? '+' : ''}${fmt.pct(sessionPct)}${sessionAmount !== undefined && !isNaN(sessionAmount) ? ` (${sessionAmount >= 0 ? '+' : ''}${fmt.currency(sessionAmount)})` : ''} • Estimación en EUR con réplica de ETFs líquidos (${sessionMarketState || 'LIVE'}). Clic para abrir Mercado.`}
+                      title={`Rendimiento Sesión Hoy (Mercado en directo): ${sessionPct >= 0 ? '+' : ''}${fmt.pct(sessionPct)}${typeof sessionAmount === 'number' && Number.isFinite(sessionAmount) ? ` (${sessionAmount >= 0 ? '+' : ''}${fmt.currency(sessionAmount)})` : ''} • Estimación en EUR con réplica de ETFs líquidos (${sessionMarketState || 'LIVE'}). Clic para abrir Mercado.`}
                       className={cn(
                         'inline-flex items-center font-mono font-semibold border transition-all hover:opacity-85 active:scale-95 cursor-pointer',
                         isNativePlatform() ? 'px-1.5 py-0.5 text-[10.5px] rounded-md gap-0.5' : 'px-2 py-0.5 text-xs rounded-lg gap-1',
